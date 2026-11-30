@@ -1,5 +1,6 @@
 package com.example.ztna_server.controller;
 
+import com.example.ztna_server.dto.response.ApiResponse;
 import com.example.ztna_server.dto.response.report.ReportResponse;
 import com.example.ztna_server.service.ReportService;
 import lombok.RequiredArgsConstructor;
@@ -23,10 +24,8 @@ public class ReportController {
 
     private final ReportService reportService;
 
-    // GET /api/v1/admin/reports?from=2026-11-10&to=2026-11-16&resourceId=...
-    // Bỏ trống from/to = 7 ngày gần nhất; bỏ trống resourceId = tất cả ứng dụng
     @GetMapping
-    public ResponseEntity<ReportResponse> getReport(
+    public ResponseEntity<ApiResponse<ReportResponse>> getReport(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to,
             @RequestParam(required = false) UUID resourceId
@@ -36,6 +35,10 @@ public class ReportController {
         if (start.isAfter(end)) {
             LocalDate tmp = start; start = end; end = tmp;
         }
-        return ResponseEntity.ok(reportService.getReport(start, end, resourceId));
+        return ResponseEntity.ok(
+                ApiResponse.<ReportResponse>builder()
+                        .data(reportService.getReport(start, end, resourceId))
+                        .build()
+        );
     }
 }

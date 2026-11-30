@@ -1,6 +1,7 @@
 package com.example.ztna_server.controller;
 
 import com.example.ztna_server.dto.request.ResourceRequest;
+import com.example.ztna_server.dto.response.ApiResponse;
 import com.example.ztna_server.dto.response.resource.AdminResourceDetailResponse;
 import com.example.ztna_server.dto.response.resource.AdminResourceSummaryResponse;
 import com.example.ztna_server.service.AdminResourceService;
@@ -22,47 +23,68 @@ public class AdminResourceController {
 
     private final AdminResourceService adminResourceService;
 
-    // GET /api/v1/admin/resources
-    @GetMapping // Đã bỏ "/resources"
-    public ResponseEntity<List<AdminResourceSummaryResponse>> getResources() {
-        return ResponseEntity.ok(adminResourceService.getResources());
+    @GetMapping
+    public ResponseEntity<ApiResponse<List<AdminResourceSummaryResponse>>> getResources() {
+        return ResponseEntity.ok(
+                ApiResponse.<List<AdminResourceSummaryResponse>>builder()
+                        .data(adminResourceService.getResources())
+                        .build()
+        );
     }
 
-    // GET /api/v1/admin/resources/{id}
     @GetMapping("/{id}")
-    public ResponseEntity<AdminResourceDetailResponse> getResource(@PathVariable UUID id) {
-        return ResponseEntity.ok(adminResourceService.getResource(id));
+    public ResponseEntity<ApiResponse<AdminResourceDetailResponse>> getResource(@PathVariable UUID id) {
+        return ResponseEntity.ok(
+                ApiResponse.<AdminResourceDetailResponse>builder()
+                        .data(adminResourceService.getResource(id))
+                        .build()
+        );
     }
 
-    // POST /api/v1/admin/resources
     @PostMapping
-    public ResponseEntity<AdminResourceDetailResponse> createResource(@Valid @RequestBody ResourceRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(adminResourceService.createResource(request));
+    public ResponseEntity<ApiResponse<AdminResourceDetailResponse>> createResource(@Valid @RequestBody ResourceRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(
+                        ApiResponse.<AdminResourceDetailResponse>builder()
+                                .data(adminResourceService.createResource(request))
+                                .build()
+                );
     }
 
-    // PUT /api/v1/admin/resources/{id}
     @PutMapping("/{id}")
-    public ResponseEntity<AdminResourceDetailResponse> updateResource(@PathVariable UUID id,
-                                                                      @Valid @RequestBody ResourceRequest request) {
-        return ResponseEntity.ok(adminResourceService.updateResource(id, request));
+    public ResponseEntity<ApiResponse<AdminResourceDetailResponse>> updateResource(@PathVariable UUID id,
+                                                                                   @Valid @RequestBody ResourceRequest request) {
+        return ResponseEntity.ok(
+                ApiResponse.<AdminResourceDetailResponse>builder()
+                        .data(adminResourceService.updateResource(id, request))
+                        .build()
+        );
     }
 
-    // PATCH /api/v1/admin/resources/{id}/disable
     @PatchMapping("/{id}/disable")
-    public ResponseEntity<AdminResourceDetailResponse> disableResource(@PathVariable UUID id) {
-        return ResponseEntity.ok(adminResourceService.setEnabled(id, false));
+    public ResponseEntity<ApiResponse<AdminResourceDetailResponse>> disableResource(@PathVariable UUID id) {
+        return ResponseEntity.ok(
+                ApiResponse.<AdminResourceDetailResponse>builder()
+                        .data(adminResourceService.setEnabled(id, false))
+                        .build()
+        );
     }
 
-    // PATCH /api/v1/admin/resources/{id}/enable
     @PatchMapping("/{id}/enable")
-    public ResponseEntity<AdminResourceDetailResponse> enableResource(@PathVariable UUID id) {
-        return ResponseEntity.ok(adminResourceService.setEnabled(id, true));
+    public ResponseEntity<ApiResponse<AdminResourceDetailResponse>> enableResource(@PathVariable UUID id) {
+        return ResponseEntity.ok(
+                ApiResponse.<AdminResourceDetailResponse>builder()
+                        .data(adminResourceService.setEnabled(id, true))
+                        .build()
+        );
     }
 
-    // DELETE /api/v1/admin/resources/{id}
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteResource(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse<Void>> deleteResource(@PathVariable UUID id) {
         adminResourceService.deleteResource(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .build()
+        );
     }
 }

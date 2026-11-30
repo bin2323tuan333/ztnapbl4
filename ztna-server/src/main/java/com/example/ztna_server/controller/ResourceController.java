@@ -1,8 +1,10 @@
 package com.example.ztna_server.controller;
 
+import com.example.ztna_server.dto.response.ApiResponse;
 import com.example.ztna_server.dto.response.resource.ResourceResponse;
 import com.example.ztna_server.service.ResourceService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,13 +23,21 @@ public class ResourceController {
     private final ResourceService resourceService;
 
     @GetMapping("/myresources")
-    public ResponseEntity<List<ResourceResponse>> getMyResources(@AuthenticationPrincipal String userIdStr) {
+    public ResponseEntity<ApiResponse<List<ResourceResponse>>> getMyResources(@AuthenticationPrincipal String userIdStr) {
         if (userIdStr == null) {
-            return ResponseEntity.status(401).build();
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(
+                            ApiResponse.<List<ResourceResponse>>builder()
+                                    .message("Unauthorized")
+                                    .build()
+                    );
         }
         UUID userId = UUID.fromString(userIdStr);
-        System.out.println(userIdStr.toString());
         List<ResourceResponse> resources = resourceService.getResourcesByUserId(userId);
-        return ResponseEntity.ok(resources);
+        return ResponseEntity.ok(
+                ApiResponse.<List<ResourceResponse>>builder()
+                        .data(resources)
+                        .build()
+        );
     }
 }

@@ -11,7 +11,8 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 public class ApiResponse<T> {
-    private boolean success;
+    @Builder.Default
+    private boolean success = true;
     private String code;
     private String message;
     private T data;

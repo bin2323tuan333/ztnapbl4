@@ -6,7 +6,7 @@ import com.example.ztna_server.dto.response.resource.AdminResourceDetailResponse
 import com.example.ztna_server.dto.response.resource.AdminResourceSummaryResponse;
 import com.example.ztna_server.entity.Connector;
 import com.example.ztna_server.entity.Resource;
-import com.example.ztna_server.enums.ErrorCode;
+import com.example.ztna_server.exception.ErrorCode;
 import com.example.ztna_server.enums.TargetType;
 import com.example.ztna_server.exception.AppException;
 import com.example.ztna_server.mapper.ResourceMapper;
@@ -19,7 +19,6 @@ import com.example.ztna_server.runtime.routing.RouteTarget;
 import com.example.ztna_server.runtime.routing.RoutingBootstrap;
 import com.example.ztna_server.runtime.routing.RoutingRegistry;
 import io.netty.buffer.Unpooled;
-import io.netty.channel.Channel;
 import io.netty.handler.codec.http.websocketx.BinaryWebSocketFrame;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;

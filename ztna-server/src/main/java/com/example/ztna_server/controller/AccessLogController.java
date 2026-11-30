@@ -1,6 +1,7 @@
 package com.example.ztna_server.controller;
 
 import com.example.ztna_server.dto.response.AccessLogResponse;
+import com.example.ztna_server.dto.response.ApiResponse;
 import com.example.ztna_server.enums.Decision;
 import com.example.ztna_server.service.AccessLogService;
 import lombok.RequiredArgsConstructor;
@@ -22,12 +23,9 @@ public class AccessLogController {
 
     private final AccessLogService accessLogService;
 
-    /**
-     * GET /api/admin/access-logs
-     */
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Page<AccessLogResponse>> search(
+    public ResponseEntity<ApiResponse<Page<AccessLogResponse>>> search(
             @RequestParam(required = false) String username,
             @RequestParam(required = false) String resourceName,
             @RequestParam(required = false) Decision decision,
@@ -41,6 +39,10 @@ public class AccessLogController {
         Page<AccessLogResponse> result = accessLogService.search(
                 username, resourceName, decision, from, to, pageable
         );
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(
+                ApiResponse.<Page<AccessLogResponse>>builder()
+                        .data(result)
+                        .build()
+        );
     }
 }

@@ -1,7 +1,7 @@
 package com.example.ztna_server.exception;
 
+import com.example.ztna_server.dto.response.ApiResponse;
 import com.example.ztna_server.dto.response.ErrorResponse;
-import com.example.ztna_server.enums.ErrorCode;
 import io.jsonwebtoken.ExpiredJwtException;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
@@ -20,47 +20,85 @@ import java.util.stream.Collectors;
 public class GlobalExceptionHandler {
 
     @ExceptionHandler(ExpiredJwtException.class)
-    public ResponseEntity<?> handleExpiredJwt(ExpiredJwtException ex) {
+    public ResponseEntity<ApiResponse<Void>> handleExpiredJwt(ExpiredJwtException ex) {
         ErrorCode ec = ErrorCode.ACCESS_DENIED;
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
-                .body(new ErrorResponse(ec.getCode(),"Vui lòng đăng nhập lại!"));
+                .body(
+                        ApiResponse.<Void>builder()
+                                .success(false)
+                                .code(ec.getCode())
+                                .message(ec.getMessage())
+                                .data(null)
+                                .build()
+                );
     }
 
     @ExceptionHandler(AppException.class)
-    public ResponseEntity<ErrorResponse> handleApp(AppException e) {
+    public ResponseEntity<ApiResponse<Void>> handleApp(AppException e) {
         ErrorCode ec = e.getErrorCode();
         return ResponseEntity.status(ec.getStatus())
-                .body(new ErrorResponse(ec.getCode(), ec.getMessage()));
+                .body(
+                        ApiResponse.<Void>builder()
+                                .success(false)
+                                .code(ec.getCode())
+                                .message(ec.getMessage())
+                                .build()
+                );
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<ErrorResponse> handleValidation(MethodArgumentNotValidException e) {
+    public ResponseEntity<ApiResponse<Void>> handleValidation(MethodArgumentNotValidException e) {
         String msg = e.getBindingResult().getFieldErrors().stream()
                 .map(f -> f.getField() + ": " + f.getDefaultMessage())
                 .collect(Collectors.joining("; "));
         ErrorCode ec = ErrorCode.VALIDATION_ERROR;
         return ResponseEntity.status(ec.getStatus())
-                .body(new ErrorResponse(ec.getCode(), msg));
+                .body(
+                        ApiResponse.<Void>builder()
+                                .success(false)
+                                .code(ec.getCode())
+                                .message(ec.getMessage())
+                                .build()
+                );
     }
 
     @ExceptionHandler({HttpMessageNotReadableException.class, MethodArgumentTypeMismatchException.class})
-    public ResponseEntity<ErrorResponse> handleBadRequest(Exception e) {
+    public ResponseEntity<ApiResponse<Void>> handleBadRequest(Exception e) {
         ErrorCode ec = ErrorCode.BAD_REQUEST;
         return ResponseEntity.status(ec.getStatus())
-                .body(new ErrorResponse(ec.getCode(), ec.getMessage()));
+                .body(
+                        ApiResponse.<Void>builder()
+                                .success(false)
+                                .code(ec.getCode())
+                                .message(ec.getMessage())
+                                .build()
+                );
     }
 
     @ExceptionHandler(Exception.class)
-    public ResponseEntity<ErrorResponse> handleUnexpected(Exception e) {
+    public ResponseEntity<ApiResponse<Void>> handleUnexpected(Exception e) {
         log.error("Unexpected error", e);
         ErrorCode ec = ErrorCode.INTERNAL_ERROR;
         return ResponseEntity.status(ec.getStatus())
-                .body(new ErrorResponse(ec.getCode(), ec.getMessage()));
+                .body(
+                        ApiResponse.<Void>builder()
+                                .success(false)
+                                .code(ec.getCode())
+                                .message(ec.getMessage())
+                                .build()
+                );
     }
 
     @ExceptionHandler(AccessDeniedException.class)
-    public ResponseEntity<?> handleAccessDenied(AccessDeniedException ex) {
-        return ResponseEntity.status(HttpStatus.FORBIDDEN)
-                .body(new ErrorResponse("ACCESS_DENIED", "Bạn không có quyền truy cập"));
+    public ResponseEntity<ApiResponse<Void>> handleAccessDenied(AccessDeniedException ex) {
+        ErrorCode ec = ErrorCode.ACCESS_DENIED;
+        return ResponseEntity.status(ec.getStatus())
+                .body(
+                        ApiResponse.<Void>builder()
+                                .success(false)
+                                .code(ec.getCode())
+                                .message(ec.getMessage())
+                                .build()
+                );
     }
 }

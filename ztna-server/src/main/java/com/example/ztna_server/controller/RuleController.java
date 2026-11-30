@@ -3,6 +3,7 @@ package com.example.ztna_server.controller;
 import com.example.ztna_server.dto.request.rule.RuleCreationRequest;
 import com.example.ztna_server.dto.request.rule.RuleResourceAssignmentRequest;
 import com.example.ztna_server.dto.request.rule.RuleUserAssignmentRequest;
+import com.example.ztna_server.dto.response.ApiResponse;
 import com.example.ztna_server.dto.response.rule.RuleDetailResponse;
 import com.example.ztna_server.dto.response.rule.RuleSummaryResponse;
 import com.example.ztna_server.service.RuleService;
@@ -25,45 +26,70 @@ public class RuleController {
     private final RuleService ruleService;
 
     @GetMapping
-    public ResponseEntity<List<RuleSummaryResponse>> getAllRules() {
-        return ResponseEntity.ok(ruleService.getAllRules());
+    public ResponseEntity<ApiResponse<List<RuleSummaryResponse>>> getAllRules() {
+        return ResponseEntity.ok(
+                ApiResponse.<List<RuleSummaryResponse>>builder()
+                        .data(ruleService.getAllRules())
+                        .build()
+        );
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<RuleDetailResponse> getRuleDetail(@PathVariable UUID id) {
-        return ResponseEntity.ok(ruleService.getRuleDetail(id));
+    public ResponseEntity<ApiResponse<RuleDetailResponse>> getRuleDetail(@PathVariable UUID id) {
+        return ResponseEntity.ok(
+                ApiResponse.<RuleDetailResponse>builder()
+                        .data(ruleService.getRuleDetail(id))
+                        .build()
+        );
     }
 
     @PostMapping
-    public ResponseEntity<RuleDetailResponse> createRule(@Valid @RequestBody RuleCreationRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(ruleService.createRule(request));
+    public ResponseEntity<ApiResponse<RuleDetailResponse>> createRule(@Valid @RequestBody RuleCreationRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(
+                        ApiResponse.<RuleDetailResponse>builder()
+                                .data(ruleService.createRule(request))
+                                .build()
+                );
     }
 
     @PutMapping("/{id}/users")
-    public ResponseEntity<Void> updateUsers(
+    public ResponseEntity<ApiResponse<Void>> updateUsers(
             @PathVariable UUID id,
             @RequestBody RuleUserAssignmentRequest request) {
         ruleService.updateRuleUsers(id, request);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .build()
+        );
     }
 
     @PutMapping("/{id}/resources")
-    public ResponseEntity<Void> updateResources(
+    public ResponseEntity<ApiResponse<Void>> updateResources(
             @PathVariable UUID id,
             @RequestBody RuleResourceAssignmentRequest request) {
         ruleService.updateRuleResources(id, request);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .build()
+        );
     }
 
     @PatchMapping("/{id}/toggle")
-    public ResponseEntity<Void> toggleStatus(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse<Void>> toggleStatus(@PathVariable UUID id) {
         ruleService.toggleStatus(id);
-        return ResponseEntity.ok().build();
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .build()
+        );
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteRule(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse<Void>> deleteRule(@PathVariable UUID id) {
         ruleService.deleteRule(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .build()
+        );
     }
 }

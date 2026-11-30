@@ -1,6 +1,6 @@
 package com.example.ztna_server.security;
 
-import com.example.ztna_server.enums.ErrorCode;
+import com.example.ztna_server.exception.ErrorCode;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.context.annotation.Bean;

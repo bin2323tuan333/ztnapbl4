@@ -1,5 +1,6 @@
 package com.example.ztna_server.controller;
 
+import com.example.ztna_server.dto.response.ApiResponse;
 import com.example.ztna_server.dto.response.AuditLogResponse;
 import com.example.ztna_server.enums.Action;
 import com.example.ztna_server.enums.TargetType;
@@ -10,6 +11,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.format.annotation.DateTimeFormat;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.*;
@@ -25,7 +27,7 @@ public class AuditController {
 
     @GetMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<Page<AuditLogResponse>> search(
+    public ResponseEntity<ApiResponse<Page<AuditLogResponse>>> search(
             @RequestParam(required = false) String actorUsername,
             @RequestParam(required = false) Action action,
             @RequestParam(required = false) TargetType targetType,
@@ -44,6 +46,10 @@ public class AuditController {
                 to,
                 pageable
         );
-        return ResponseEntity.ok(result);
+        return ResponseEntity.ok(
+                ApiResponse.<Page<AuditLogResponse>>builder()
+                        .data(result)
+                        .build()
+        );
     }
 }

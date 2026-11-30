@@ -6,7 +6,7 @@ import com.example.ztna_server.dto.request.UpdatePasswordRequest;
 import com.example.ztna_server.dto.request.UpdateUserRequest;
 import com.example.ztna_server.dto.response.UserResponse;
 import com.example.ztna_server.entity.User;
-import com.example.ztna_server.enums.ErrorCode;
+import com.example.ztna_server.exception.ErrorCode;
 import com.example.ztna_server.enums.Role;
 import com.example.ztna_server.enums.TargetType;
 import com.example.ztna_server.exception.AppException;

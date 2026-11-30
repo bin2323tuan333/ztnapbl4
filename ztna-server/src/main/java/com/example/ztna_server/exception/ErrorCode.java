@@ -1,4 +1,4 @@
-package com.example.ztna_server.enums;
+package com.example.ztna_server.exception;
 
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;

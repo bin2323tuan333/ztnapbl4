@@ -2,6 +2,7 @@ package com.example.ztna_server.controller;
 
 import com.example.ztna_server.dto.request.connector.ConnectorCreationRequest;
 import com.example.ztna_server.dto.request.connector.ConnectorUpdateRequest;
+import com.example.ztna_server.dto.response.ApiResponse;
 import com.example.ztna_server.dto.response.connector.ConnectorDetailResponse;
 import com.example.ztna_server.dto.response.connector.ConnectorNameResponse;
 import com.example.ztna_server.dto.response.connector.ConnectorSummaryResponse;
@@ -25,40 +26,68 @@ public class ConnectorController {
     private final ConnectorService connectorService;
 
     @GetMapping("/names")
-    public ResponseEntity<List<ConnectorNameResponse>> getConnectorNames() {
-        return ResponseEntity.ok(connectorService.getConnectorsName());
+    public ResponseEntity<ApiResponse<List<ConnectorNameResponse>>> getConnectorNames() {
+        return ResponseEntity.ok(
+                ApiResponse.<List<ConnectorNameResponse>>builder()
+                        .data(connectorService.getConnectorsName())
+                        .build()
+        );
     }
 
     @GetMapping
-    public ResponseEntity<List<ConnectorSummaryResponse>> getAllConnectors() {
-        return ResponseEntity.ok(connectorService.getAllConnectors());
+    public ResponseEntity<ApiResponse<List<ConnectorSummaryResponse>>> getAllConnectors() {
+        return ResponseEntity.ok(
+                ApiResponse.<List<ConnectorSummaryResponse>>builder()
+                        .data(connectorService.getAllConnectors())
+                        .build()
+        );
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<ConnectorDetailResponse> getConnectorById(@PathVariable UUID id) {
-        return ResponseEntity.ok(connectorService.getConnectorById(id));
+    public ResponseEntity<ApiResponse<ConnectorDetailResponse>> getConnectorById(@PathVariable UUID id) {
+        return ResponseEntity.ok(
+                ApiResponse.<ConnectorDetailResponse>builder()
+                        .data(connectorService.getConnectorById(id))
+                        .build()
+        );
     }
 
     @PostMapping
-    public ResponseEntity<ConnectorDetailResponse> createConnector(@Valid @RequestBody ConnectorCreationRequest request) {
-        return ResponseEntity.status(HttpStatus.CREATED).body(connectorService.createConnector(request));
+    public ResponseEntity<ApiResponse<ConnectorDetailResponse>> createConnector(@Valid @RequestBody ConnectorCreationRequest request) {
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(
+                        ApiResponse.<ConnectorDetailResponse>builder()
+                                .data(connectorService.createConnector(request))
+                                .build()
+                );
     }
 
     @PutMapping("/{id}")
-    public ResponseEntity<ConnectorDetailResponse> updateConnector(
+    public ResponseEntity<ApiResponse<ConnectorDetailResponse>> updateConnector(
             @PathVariable UUID id,
             @Valid @RequestBody ConnectorUpdateRequest request) {
-        return ResponseEntity.ok(connectorService.updateConnector(id, request));
+        return ResponseEntity.ok(
+                ApiResponse.<ConnectorDetailResponse>builder()
+                        .data(connectorService.updateConnector(id, request))
+                        .build()
+        );
     }
 
     @PatchMapping("/{id}/toggle")
-    public ResponseEntity<ConnectorDetailResponse> toggleConnectorStatus(@PathVariable UUID id) {
-        return ResponseEntity.ok(connectorService.toggleStatus(id));
+    public ResponseEntity<ApiResponse<ConnectorDetailResponse>> toggleConnectorStatus(@PathVariable UUID id) {
+        return ResponseEntity.ok(
+                ApiResponse.<ConnectorDetailResponse>builder()
+                        .data(connectorService.toggleStatus(id))
+                        .build()
+        );
     }
 
     @DeleteMapping("/{id}")
-    public ResponseEntity<Void> deleteConnector(@PathVariable UUID id) {
+    public ResponseEntity<ApiResponse<Void>> deleteConnector(@PathVariable UUID id) {
         connectorService.deleteConnector(id);
-        return ResponseEntity.noContent().build();
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .build()
+        );
     }
 }

@@ -1,6 +1,5 @@
 package com.example.ztna_server.exception;
 
-import com.example.ztna_server.enums.ErrorCode;
 import lombok.Getter;
 
 @Getter

@@ -5,7 +5,7 @@ import com.example.ztna_server.dto.response.AuthResponse;
 import com.example.ztna_server.dto.response.LoginResponse;
 import com.example.ztna_server.entity.RefreshToken;
 import com.example.ztna_server.entity.User;
-import com.example.ztna_server.enums.ErrorCode;
+import com.example.ztna_server.exception.ErrorCode;
 import com.example.ztna_server.enums.TargetType;
 import com.example.ztna_server.exception.AppException;
 import com.example.ztna_server.repository.RefreshTokenRepository;

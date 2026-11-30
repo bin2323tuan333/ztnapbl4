@@ -1,5 +1,6 @@
 package com.example.ztna_server.controller;
 
+import com.example.ztna_server.dto.response.ApiResponse;
 import com.example.ztna_server.dto.response.dashboard.DashboardResponse;
 import com.example.ztna_server.service.DashboardService;
 import lombok.RequiredArgsConstructor;
@@ -24,10 +25,14 @@ public class DashboardController {
 
     // GET /api/v1/admin/dashboard?date=2026-11-12 (bỏ trống = hôm nay)
     @GetMapping
-    public ResponseEntity<DashboardResponse> getDashboard(
+    public ResponseEntity<ApiResponse<DashboardResponse>> getDashboard(
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
     ) {
         LocalDate day = date != null ? date : LocalDate.now(ZoneId.of("Asia/Ho_Chi_Minh"));
-        return ResponseEntity.ok(dashboardService.getDashboard(day));
+        return ResponseEntity.ok(
+                ApiResponse.<DashboardResponse>builder()
+                        .data(dashboardService.getDashboard(day))
+                        .build()
+        );
     }
 }

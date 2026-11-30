@@ -1,6 +1,7 @@
 package com.example.ztna_server.controller;
 
 import com.example.ztna_server.dto.request.LoginRequest;
+import com.example.ztna_server.dto.response.ApiResponse;
 import com.example.ztna_server.dto.response.AuthResponse;
 import com.example.ztna_server.dto.response.LoginResponse;
 import com.example.ztna_server.service.AuthService;
@@ -19,7 +20,7 @@ public class AuthController {
     private final AuthService authService;
 
     @PostMapping("/login")
-    public ResponseEntity<LoginResponse> login(
+    public ResponseEntity<ApiResponse<LoginResponse>> login(
             @Valid @RequestBody LoginRequest request,
             HttpServletResponse httpResponse) {
         AuthResponse authResponse = authService.login(request);
@@ -31,19 +32,31 @@ public class AuthController {
         refreshTokenCookie.setMaxAge(7 * 24 * 60 * 60);
         httpResponse.addCookie(refreshTokenCookie);
 
-        return ResponseEntity.ok(LoginResponse.builder()
-                .accessToken(authResponse.getAccessToken())
-                .build());
+        return ResponseEntity.ok(
+                ApiResponse.<LoginResponse>builder()
+                        .data(LoginResponse.builder()
+                                .accessToken(authResponse.getAccessToken())
+                                .build())
+                        .build()
+        );
     }
 
     @PostMapping("/refresh")
-    public ResponseEntity<?> refresh(
-            @CookieValue(name = "refresh_token", required = false) String refreshToken
-    ) {
+    public ResponseEntity<ApiResponse<LoginResponse>> refresh(
+            @CookieValue(name = "refresh_token", required = false) String refreshToken) {
         if (refreshToken == null) {
-            return ResponseEntity.status(HttpStatus.UNAUTHORIZED).body("Không tìm thấy Refresh Token");
+            return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                    .body(
+                            ApiResponse.<LoginResponse>builder()
+                                    .message("Không tìm thấy Refresh Token")
+                                    .build()
+                    );
         }
         LoginResponse response = authService.refresh(refreshToken);
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok(
+                ApiResponse.<LoginResponse>builder()
+                        .data(response)
+                        .build()
+        );
     }
 }
