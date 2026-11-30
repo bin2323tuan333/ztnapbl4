@@ -5,6 +5,8 @@ import com.example.ztna_server.entity.AuditLog;
 import com.example.ztna_server.entity.User;
 import com.example.ztna_server.enums.Action;
 import com.example.ztna_server.enums.TargetType;
+import com.example.ztna_server.exception.AppException;
+import com.example.ztna_server.exception.ErrorCode;
 import com.example.ztna_server.repository.AuditLogRepository;
 import com.example.ztna_server.repository.UserRepository;
 import com.example.ztna_server.security.SecurityUtils;
@@ -57,9 +59,12 @@ public class AuditService {
                     String ipAddress) {
 
         UUID userId = SecurityUtils.currentUserId();
+        if (userId == null) {
+            throw new AppException(ErrorCode.UNAUTHENTICATED);
+        }
         User user = userRepository.findById(userId)
                         .orElseThrow(() -> {
-                            return null;
+                            throw new AppException(ErrorCode.USER_NOT_FOUND);
                         });
 
         log(userId, user.getFullName(), actionStr, targetType, targetId, extraInfo, ipAddress);
@@ -70,7 +75,7 @@ public class AuditService {
         try {
             return Action.valueOf(actionStr.toUpperCase());
         } catch (Exception e) {
-            throw new IllegalArgumentException("Invalid action: " + actionStr);
+            throw new AppException(ErrorCode.BAD_REQUEST);
         }
     }
 

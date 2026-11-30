@@ -59,7 +59,7 @@ public class AdminResourceService {
     @Transactional(readOnly = true)
     public AdminResourceDetailResponse getResource(UUID id) {
         Resource resource = resourceRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         AdminResourceDetailResponse response = resourceMapper.toAdminResourceDetailResponse(resource);
         return response;
@@ -216,12 +216,12 @@ public class AdminResourceService {
 
     private Resource findResource(UUID id) {
         return resourceRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
     }
 
     private Connector findConnector(UUID connectorId) {
         return connectorRepository.findById(connectorId)
-                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
     }
 
     private String trimOrNull(String s) {

@@ -45,7 +45,6 @@ const request = async (path: string, method: string, body?: any, retried = false
 
     const res = await fetch(`${BACKEND_URL}${path}`, options);
 
-    // retried = true: đã refresh rồi mà vẫn 401 thì không refresh nữa (tránh lặp vô hạn)
     if (res.status === 401 && !retried && path !== '/api/v1/auth/login' && path !== '/api/v1/auth/refresh') {
         try {
             await refreshAccessToken();
@@ -54,7 +53,7 @@ const request = async (path: string, method: string, body?: any, retried = false
             window.location.href = '/login';
             throw new Error('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.');
         }
-        return request(path, method, body, true);   // gọi lại 1 lần với access token mới
+        return request(path, method, body, true);
     }
 
     const text = await res.text();
@@ -72,8 +71,13 @@ const request = async (path: string, method: string, body?: any, retried = false
         const errorMessage = data?.message || data?.error || `Lỗi HTTP: ${res.status}`;
         const error: any = new Error(errorMessage);
         error.status = res.status;
+        error.code = data?.code;
         error.data = data;
         throw error;
+    }
+
+    if (data && data.data !== undefined) {
+      data = data.data;
     }
 
     return data;

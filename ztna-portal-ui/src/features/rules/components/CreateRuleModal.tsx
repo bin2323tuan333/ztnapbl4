@@ -1,6 +1,7 @@
 import { useState, type FormEvent, type CSSProperties } from 'react';
 import { X, Shield, AlertCircle, Clock } from 'lucide-react';
 import { ruleApi } from '../api/ruleApi';
+import { getErrorMessage } from '@/shared/utils/errorMessage';
 
 interface Props {
     isOpen: boolean;
@@ -120,7 +121,7 @@ export const CreateRuleModal = ({ isOpen, onClose, onSuccess }: Props) => {
             onSuccess();
             onClose();
         } catch (err: any) {
-            setError(err?.response?.data?.message || err?.message || 'Tạo Rule thất bại!');
+            setError(getErrorMessage(err, 'Tạo Rule thất bại!').message);
         } finally {
             setIsSubmitting(false);
         }

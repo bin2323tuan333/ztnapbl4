@@ -58,11 +58,14 @@ public class SessionLifecycleService {
             return false;
         }
 
-        // Dùng đúng kênh Agent đã gửi RESOURCE_ACCESS (nhiều người dùng có thể chung một Agent)
         Channel agentChannel = c.getAgentChannel();
         if (agentChannel == null || !agentChannel.isActive()) {
-            pendingConnectRegistry.remove(streamId);
-            return false;
+            AgentConnection agentConnection = agentConnectionRegistry.getByUserId(c.getUserId());
+            agentChannel = agentConnection != null ? agentConnection.getChannel() : null;
+            if (agentChannel == null || !agentChannel.isActive()) {
+                pendingConnectRegistry.remove(streamId);
+                return false;
+            }
         }
 
         ConnectorConnection connectorConnection = connectorConnectionRegistry.getByConnectorId(c.getConnectorId());

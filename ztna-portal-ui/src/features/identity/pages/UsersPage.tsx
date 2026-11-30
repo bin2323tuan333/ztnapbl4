@@ -5,6 +5,7 @@ import Modal from '@/components/common/Modal';
 import { SearchBar } from '@/components/common/SearchBar';
 import type { User, UserRole } from '@/shared/types/model/User';
 import { useUsers } from '../hooks/useUsers';
+import { getErrorMessage } from '@/shared/utils/errorMessage';
 import '@/shared/styles/AdminPage.css';
 
 // Tiêu đề trang theo bộ lọc ?role= trên menu
@@ -55,7 +56,7 @@ export const UsersPage = () => {
             await action();
             onDone();
         } catch (err: any) {
-            setFormError(err.message || 'Thao tác thất bại');
+            setFormError(getErrorMessage(err, 'Thao tác thất bại').message);
         } finally {
             setSaving(false);
         }

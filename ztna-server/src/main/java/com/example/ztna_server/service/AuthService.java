@@ -38,15 +38,15 @@ public class AuthService {
 
         User user = userRepository.findByUsername(request.getUsername())
                 .orElseThrow(() -> {
-//                    auditService.log(
-//                            null,
-//                            request.getUsername(),
-//                            "LOGIN_FAILED",
-//                            TargetType.USER,
-//                            null,
-//                            request.getUsername(),
-//                            ip
-//                    );
+                    auditService.log(
+                            null,
+                            request.getUsername(),
+                            "LOGIN_FAILED",
+                            TargetType.USER,
+                            null,
+                            request.getUsername(),
+                            ip
+                    );
                     return new AppException(ErrorCode.INVALID_CREDENTIALS);
                 });
 
@@ -79,20 +79,20 @@ public class AuthService {
                 ip
         );
 
-        Optional<RefreshToken> existRefresdToken = refreshTokenRepository.findByUserId(user.getId());
+        Optional<RefreshToken> existRefreshToken = refreshTokenRepository.findByUserId(user.getId());
 
         String refrenshToken;
         String accessToken = jwtService.generateAccessToken(user);
 
-        if (existRefresdToken.isPresent() && !jwtService.isTokenExpired(existRefresdToken.get().getToken())) {
-            refrenshToken = existRefresdToken.get().getToken();
+        if (existRefreshToken.isPresent() && !jwtService.isTokenExpired(existRefreshToken.get().getToken())) {
+            refrenshToken = existRefreshToken.get().getToken();
 
             return AuthResponse.builder()
                     .accessToken(accessToken)
                     .refreshToken(refrenshToken)
                     .build();
-        } else if (existRefresdToken.isPresent()) {
-            refreshTokenRepository.delete(existRefresdToken.get());
+        } else if (existRefreshToken.isPresent()) {
+            refreshTokenRepository.delete(existRefreshToken.get());
         }
 
         refrenshToken = jwtService.generateRefreshToken(user);
@@ -112,7 +112,9 @@ public class AuthService {
 
     public void logout(UUID id) {
         String ip = getClientIp();
-
+        if (id == null) {
+            throw new AppException(ErrorCode.USER_NOT_FOUND);
+        }
         refreshTokenRepository.findByUserId(id)
                 .ifPresentOrElse(
                         refreshToken -> {
@@ -132,7 +134,6 @@ public class AuthService {
                 );
     }
 
-    /** Thu hồi refresh token đang dùng (nếu có). Không báo lỗi khi token không tồn tại: đăng xuất luôn thành công. */
     public void logoutByRefreshToken(String refreshTokenStr) {
         if (refreshTokenStr == null || refreshTokenStr.isBlank()) return;
         refreshTokenRepository.findByToken(refreshTokenStr).ifPresent(token -> {

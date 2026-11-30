@@ -1,6 +1,7 @@
 import { useState, useEffect, type FormEvent } from 'react';
 import { X, Server, AlertCircle, Loader2 } from 'lucide-react';
 import { connectorApi } from '../api/connectorApi';
+import { getErrorMessage } from '@/shared/utils/errorMessage';
 
 interface Props {
     isOpen: boolean;
@@ -77,7 +78,7 @@ export const ConnectorFormModal = ({ isOpen, onClose, onSuccess, connectorId }: 
             onSuccess();
             onClose();
         } catch (err: any) {
-            setSubmitError(err?.message || 'Lưu thất bại, vui lòng thử lại.');
+            setSubmitError(getErrorMessage(err, 'Lưu thất bại, vui lòng thử lại.').message);
         } finally {
             setIsSubmitting(false);
         }

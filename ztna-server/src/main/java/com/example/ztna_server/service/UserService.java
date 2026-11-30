@@ -37,19 +37,18 @@ public class UserService {
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
     private final AuditService auditService;          
-    private final ApplicationEventPublisher eventPublisher;   // báo thay đổi quyền để đóng phiên không còn hợp lệ
+    private final ApplicationEventPublisher eventPublisher;
 
-    // ───────────── Dùng nội bộ ─────────────
 
     public UserInfo getUserByUsername(String username) {
         User user = userRepository.findByUsername(username)
-                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         return userMapper.toUserInfo(user);
     }
 
     public UserInfo getUserByEmail(String email) {
         User user = userRepository.findByEmail(email)
-                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
         return userMapper.toUserInfo(user);
     }
 
@@ -63,7 +62,6 @@ public class UserService {
         userRepository.save(user);
     }
 
-    // ───────────── Quản lý user ─────────────
 
     public List<UserResponse> getUsers() {
         return userRepository.findAll().stream()
@@ -97,7 +95,6 @@ public class UserService {
 
         User saved = userRepository.save(user);
 
-        // Ghi audit
         auditService.log(
                 "CREATE_USER",
                 TargetType.USER,
@@ -130,7 +127,6 @@ public class UserService {
 
         User saved = userRepository.save(user);
 
-        // Ghi audit
         auditService.log(
                 "UPDATE_USER",
                 TargetType.USER,
@@ -150,7 +146,6 @@ public class UserService {
             user.setUpdatedAt(Instant.now());
             userRepository.save(user);
 
-            // Ghi audit
             eventPublisher.publishEvent(new AccessPolicyChangedEvent("BLOCK_USER"));
             auditService.log(
                     "BLOCK_USER",
@@ -170,7 +165,6 @@ public class UserService {
             user.setUpdatedAt(Instant.now());
             userRepository.save(user);
 
-            // Ghi audit
             auditService.log(
                     "UNBLOCK_USER",
                     TargetType.USER,
@@ -187,10 +181,8 @@ public class UserService {
         user.setUpdatedAt(Instant.now());
         userRepository.save(user);
 
-        // Đổi mật khẩu → đăng xuất phiên cũ
         refreshTokenRepository.findByUserId(id).ifPresent(refreshTokenRepository::delete);
 
-        // Ghi audit
         auditService.log(
                 "RESET_PASSWORD",
                 TargetType.USER,
@@ -203,14 +195,13 @@ public class UserService {
     public void deleteUser(UUID id) {
         ensureNotSelf(id);
         User user = findUser(id);
-        String username = user.getUsername(); // giữ lại trước khi xóa
+        String username = user.getUsername();
 
         refreshTokenRepository.findByUserId(id).ifPresent(refreshTokenRepository::delete);
         try {
             userRepository.delete(user);
             userRepository.flush();
 
-            // Ghi audit
             eventPublisher.publishEvent(new AccessPolicyChangedEvent("DELETE_USER"));
             auditService.log(
                     "DELETE_USER",
@@ -224,15 +215,15 @@ public class UserService {
         }
     }
 
-    // ───────────── Hàm phụ ─────────────
 
     private User findUser(UUID id) {
         return userRepository.findById(id)
-                .orElseThrow(() -> new AppException(ErrorCode.RESOURCE_NOT_FOUND));
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
     }
 
     private void ensureNotSelf(UUID id) {
-        if (id.equals(SecurityUtils.currentUserId())) {
+        UUID currentUserId = SecurityUtils.currentUserId();
+        if (currentUserId != null && id.equals(currentUserId)) {
             throw new AppException(ErrorCode.CANNOT_MODIFY_SELF);
         }
     }

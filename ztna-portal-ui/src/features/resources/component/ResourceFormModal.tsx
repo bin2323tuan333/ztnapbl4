@@ -5,6 +5,7 @@ import {
 import {
     resourceApi, type ResourceType, type ConnectorsName,
 } from '../api/resourceApi';
+import { getErrorMessage } from '@/shared/utils/errorMessage';
 import '../styles/ResourceFormModal.css';
 
 interface Props {
@@ -162,7 +163,7 @@ export const ResourceFormModal = ({
             onSuccess();
             onClose();
         } catch (err: any) {
-            setSubmitError(err?.message || 'Lưu thất bại, vui lòng thử lại.');
+            setSubmitError(getErrorMessage(err, 'Lưu thất bại, vui lòng thử lại.').message);
         } finally {
             setIsSubmitting(false);
         }

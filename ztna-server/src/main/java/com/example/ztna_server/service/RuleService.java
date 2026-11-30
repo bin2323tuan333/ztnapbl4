@@ -77,13 +77,21 @@ public class RuleService {
         rule.setUpdatedAt(Instant.now());
 
         if (request.getUserIds() != null && !request.getUserIds().isEmpty()) {
-            rule.setUsers(new HashSet<>(userRepository.findAllById(request.getUserIds())));
+            Set<User> foundUsers = new HashSet<>(userRepository.findAllById(request.getUserIds()));
+            if (foundUsers.size() != request.getUserIds().size()) {
+                throw new AppException(ErrorCode.USER_NOT_FOUND);
+            }
+            rule.setUsers(foundUsers);
         } else {
             rule.setUsers(new HashSet<>());
         }
 
         if (request.getResourceIds() != null && !request.getResourceIds().isEmpty()) {
-            rule.setResources(new HashSet<>(resourceRepository.findAllById(request.getResourceIds())));
+            Set<Resource> foundResources = new HashSet<>(resourceRepository.findAllById(request.getResourceIds()));
+            if (foundResources.size() != request.getResourceIds().size()) {
+                throw new AppException(ErrorCode.USER_NOT_FOUND);
+            }
+            rule.setResources(foundResources);
         } else {
             rule.setResources(new HashSet<>());
         }
