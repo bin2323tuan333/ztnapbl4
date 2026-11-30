@@ -59,4 +59,19 @@ public class AuthController {
                         .build()
         );
     }
+    
+    @PostMapping("/logout")
+    public ResponseEntity<Void> logout(
+            @CookieValue(name = "refresh_token", required = false) String refreshToken,
+            HttpServletResponse httpResponse
+    ) {
+        authService.logoutByRefreshToken(refreshToken);
+
+        Cookie clear = new Cookie("refresh_token", "");
+        clear.setHttpOnly(true);
+        clear.setPath("/api/v1/auth");
+        clear.setMaxAge(0);
+        httpResponse.addCookie(clear);
+        return ResponseEntity.noContent().build();
+    }
 }
