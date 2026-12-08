@@ -1,6 +1,11 @@
-# Cấu hình qua biến môi trường (có giá trị mặc định cho máy dev). Danh sách biến: xem .env.example ở thư mục gốc.
+# Mọi giá trị đọc được từ biến môi trường (có mặc định cho máy dev). Danh sách biến: .env.example ở thư mục gốc.
 server:
   port: ${SERVER_PORT:443}
+  ssl:
+    enabled: ${TLS_ENABLED:true}
+    certificate: file:${TLS_CERT_FILE:certs/server.crt}
+    certificate-private-key: file:${TLS_KEY_FILE:certs/server.key}
+
 spring:
   application:
     name: ztna-server
@@ -19,30 +24,32 @@ spring:
     open-in-view: false
     properties:
       hibernate:
-        format_sql: true
         jdbc:
           time_zone: Asia/Ho_Chi_Minh
 
-
-
-
-netty:
-  port: 8443
-  boss-threads: 1
-  worker-threads: 8
-
+ztna:
+  connector-port: ${CONNECTOR_PORT:8443}
+  agent-port: ${AGENT_PORT:9443}
+  # Origin của frontend được phép gọi API. Mặc định: mọi máy, cổng 3000 (frontend dev và Docker)
+  cors-origins: ${CORS_ORIGINS:http://*:3000,https://*:3000}
+  timezone: ${ZTNA_TIMEZONE:Asia/Ho_Chi_Minh}
+  tls:
+    # true: REST chạy HTTPS, Agent/Connector nối bằng wss://. Chưa có chứng chỉ thì server tự tạo chứng chỉ tự ký.
+    enabled: ${TLS_ENABLED:true}
+    cert-file: ${TLS_CERT_FILE:certs/server.crt}
+    key-file: ${TLS_KEY_FILE:certs/server.key}
+    # Tên miền / IP thêm vào chứng chỉ tự tạo, cách nhau bởi dấu phẩy (ví dụ IP LAN khi chạy trong Docker)
+    hostnames: ${TLS_HOSTNAMES:}
 
 logging:
   level:
     root: INFO
-    com.ztna: DEBUG
     org.hibernate.SQL: warn
-    org.hibernate.type.descriptor.sql.BasicBinder: warn
 
 app:
   jwt:
-    # Không để secret trong code. Không đặt JWT_SECRET thì server tự sinh secret ngẫu nhiên mỗi lần khởi động
-    # (người dùng phải đăng nhập lại sau khi restart server). Demo nhiều máy: đặt JWT_SECRET >= 32 ký tự.
+    # Không đặt JWT_SECRET thì server tự sinh secret ngẫu nhiên mỗi lần khởi động
+    # (người dùng phải đăng nhập lại sau khi restart). Demo nhiều máy: đặt JWT_SECRET dài ít nhất 32 ký tự.
     secret: ${JWT_SECRET:}
     refresh-expiration-ms: 604800000
     access-expiration-ms: 900000

@@ -23,23 +23,26 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class AuditService {
 
+    /** actor_id của các sự kiện không gắn với người dùng nào (đăng nhập bằng tên không tồn tại, connector online...). */
+    public static final UUID SYSTEM_ACTOR_ID = new UUID(0L, 0L);
+
     private final AuditLogRepository auditLogRepository;
     private final UserRepository userRepository;
 
     @Transactional
     public void log(UUID actorId,
                     String actorUsername,
-                    String actionStr,          
+                    String actionStr,
                     TargetType targetType,
                     String targetId,
-                    String extraInfo,          
+                    String extraInfo,
                     String ipAddress) {
 
         Action action = parseAction(actionStr);
-        String details = translateAction(action, extraInfo);   
+        String details = translateAction(action, extraInfo);
         AuditLog log = AuditLog.builder()
-                .actorId(actorId)
-                .actorUsername(actorUsername)
+                .actorId(actorId != null ? actorId : SYSTEM_ACTOR_ID)
+                .actorUsername(truncate(actorUsername != null && !actorUsername.isBlank() ? actorUsername : "SYSTEM", 100))
                 .action(action)
                 .targetType(targetType)
                 .targetId(targetId)
@@ -63,13 +66,15 @@ public class AuditService {
             throw new AppException(ErrorCode.UNAUTHENTICATED);
         }
         User user = userRepository.findById(userId)
-                        .orElseThrow(() -> {
-                            throw new AppException(ErrorCode.USER_NOT_FOUND);
-                        });
+                        .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
 
         log(userId, user.getFullName(), actionStr, targetType, targetId, extraInfo, ipAddress);
     }
 
+
+    private static String truncate(String s, int max) {
+        return s.length() <= max ? s : s.substring(0, max);
+    }
 
     private Action parseAction(String actionStr) {
         try {
@@ -140,10 +145,10 @@ public class AuditService {
                 .id(log.getId())
                 .actorId(log.getActorId())
                 .actorUsername(log.getActorUsername())
-                .action(log.getAction().name())         
+                .action(log.getAction().name())
                 .targetType(log.getTargetType())
                 .targetId(log.getTargetId())
-                .details(log.getDetails())               
+                .details(log.getDetails())
                 .ipAddress(log.getIpAddress())
                 .createdAt(log.getCreatedAt())
                 .build();

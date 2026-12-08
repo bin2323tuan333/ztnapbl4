@@ -44,8 +44,8 @@ public class AdminResourceService {
     private final AuditService auditService;
     private final ApplicationEventPublisher eventPublisher;   // báo thay đổi quyền để đóng phiên không còn hợp lệ
 
-    private final RoutingRegistry routingRegistry;              // tra cứu in-memory
-    private final RoutingBootstrap routingBootstrap;             // refresh từ DB
+    private final RoutingRegistry routingRegistry;
+    private final RoutingBootstrap routingBootstrap;
     private final ConnectorConnectionRegistry connectorConnectionRegistry;
 
     @Transactional(readOnly = true)
@@ -86,7 +86,6 @@ public class AdminResourceService {
                 .updatedAt(Instant.now())
                 .build());
 
-        // Ghi audit log
         auditService.log(
                 "CREATE_RESOURCE",
                 TargetType.RESOURCE,
@@ -125,7 +124,6 @@ public class AdminResourceService {
         resource.setUpdatedAt(Instant.now());
         resourceRepository.saveAndFlush(resource);
 
-        // Ghi audit log
         eventPublisher.publishEvent(new AccessPolicyChangedEvent("UPDATE_RESOURCE"));
         auditService.log(
                 "UPDATE_RESOURCE",
@@ -146,7 +144,6 @@ public class AdminResourceService {
         resource.setUpdatedAt(Instant.now());
         resourceRepository.saveAndFlush(resource);
 
-        // Ghi audit log
         eventPublisher.publishEvent(new AccessPolicyChangedEvent(enabled ? "ENABLE_RESOURCE" : "DISABLE_RESOURCE"));
         auditService.log(
                 enabled ? "ENABLE_RESOURCE" : "DISABLE_RESOURCE",
@@ -172,7 +169,6 @@ public class AdminResourceService {
             throw new AppException(ErrorCode.APP_IN_USE);
         }
 
-        // Ghi audit log
         eventPublisher.publishEvent(new AccessPolicyChangedEvent("DELETE_RESOURCE"));
         auditService.log(
                 "DELETE_RESOURCE",

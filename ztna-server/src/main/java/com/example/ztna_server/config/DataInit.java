@@ -2,23 +2,23 @@ package com.example.ztna_server.config;
 
 import com.example.ztna_server.entity.Connector;
 import com.example.ztna_server.entity.Resource;
-import com.example.ztna_server.entity.Rule;
 import com.example.ztna_server.entity.User;
 import com.example.ztna_server.enums.ResourceType;
 import com.example.ztna_server.enums.Role;
 import com.example.ztna_server.repository.ConnectorRepository;
 import com.example.ztna_server.repository.ResourceRepository;
-import com.example.ztna_server.repository.RuleRepository;
 import com.example.ztna_server.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 
 import java.time.Instant;
 import java.util.List;
-import java.util.Set;
 
+/** Tạo dữ liệu demo (connector, 3 ứng dụng, 5 tài khoản) khi database còn trống. */
+@Slf4j
 @Component
 @RequiredArgsConstructor
 public class DataInit implements CommandLineRunner {
@@ -27,7 +27,6 @@ public class DataInit implements CommandLineRunner {
     private final PasswordEncoder passwordEncoder;
     private final ResourceRepository resourceRepository;
     private final ConnectorRepository connectorRepository;
-    private final RuleRepository ruleRepository; // Thay thế SystemRoleRepository
 
     @Override
     public void run(String... args) {
@@ -40,7 +39,7 @@ public class DataInit implements CommandLineRunner {
                     .enabled(true)
                     .build();
             defaultConnector = connectorRepository.save(defaultConnector);
-            System.out.println("====== ĐÃ TỰ ĐỘNG THÊM CONNECTOR DEMO VÀO DATABASE ======");
+            log.info("[DataInit] Đã thêm connector demo");
         } else {
             defaultConnector = connectorRepository.findAll().get(0);
         }
@@ -63,7 +62,7 @@ public class DataInit implements CommandLineRunner {
                     .host("localhost").port(8081).enabled(true).connector(defaultConnector).build();
 
             resourceRepository.saveAll(List.of(web, ssh, mysql));
-            System.out.println("====== ĐÃ TỰ ĐỘNG THÊM 3 RESOURCE DEMO VÀO DATABASE ======");
+            log.info("[DataInit] Đã thêm 3 ứng dụng demo");
         } else {
             List<Resource> existingResources = resourceRepository.findAll();
             web = existingResources.stream().filter(r -> r.getType() == ResourceType.WEB).findFirst().orElse(null);
@@ -73,7 +72,7 @@ public class DataInit implements CommandLineRunner {
 
 
         if (userRepository.count() > 0) {
-            System.out.println("ℹ️ Users đã có, bỏ qua seed Users.");
+            log.info("[DataInit] Đã có người dùng, bỏ qua tạo tài khoản demo");
             return;
         }
 

@@ -26,8 +26,9 @@ public interface RuleRepository extends JpaRepository<Rule, UUID> {
     @EntityGraph(attributePaths = {"users", "resources"})
     Optional<Rule> findById(UUID id);
 
+    /** Các rule đang bật, còn hạn, chứa cả user và ứng dụng. Điều kiện khung giờ / IP xét tiếp ở RuleService. */
     @Query("""
-        SELECT CASE WHEN COUNT(r) > 0 THEN true ELSE false END
+        SELECT DISTINCT r
         FROM Rule r
         JOIN r.users u
         JOIN r.resources res
@@ -36,5 +37,5 @@ public interface RuleRepository extends JpaRepository<Rule, UUID> {
           AND r.enabled = true
           AND (r.expiresAt IS NULL OR r.expiresAt > :now)
     """)
-    boolean hasAccess(@Param("userId") UUID userId, @Param("resourceId") UUID resourceId, @Param("now") Instant now);
+    List<Rule> findActiveRules(@Param("userId") UUID userId, @Param("resourceId") UUID resourceId, @Param("now") Instant now);
 }

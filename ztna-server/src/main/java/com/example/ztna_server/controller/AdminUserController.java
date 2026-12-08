@@ -25,7 +25,6 @@ public class AdminUserController {
 
     private final UserService userService;
 
-    // GET  — danh sách user
     @GetMapping
     public ResponseEntity<ApiResponse<List<UserResponse>>> getUsers() {
         return ResponseEntity.ok(
@@ -35,18 +34,6 @@ public class AdminUserController {
         );
     }
 
-//    @GetMapping
-//    public ResponseEntity<ApiResponse<Page<UserResponse>>> getUsers(
-//            @RequestParam(defaultValue = "0") int page,
-//            @RequestParam(defaultValue = "20") int size) {
-//        return ResponseEntity.ok(
-//                ApiResponse.<Page<UserResponse>>builder()
-//                        .data(userService.getUsersPaged(page, size))
-//                        .build()
-//        );
-//    }
-
-    // GET /{id} — chi tiết 1 user
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<UserResponse>> getUser(@PathVariable UUID id) {
         return ResponseEntity.ok(
@@ -56,7 +43,6 @@ public class AdminUserController {
         );
     }
 
-    // POST  — tạo user
     @PostMapping
     public ResponseEntity<ApiResponse<UserResponse>> createUser(@Valid @RequestBody CreateUserRequest request) {
         return ResponseEntity.status(HttpStatus.CREATED)
@@ -109,7 +95,6 @@ public class AdminUserController {
         );
     }
 
-    // DELETE /{id} — xóa user
     @DeleteMapping("/{id}")
     public ResponseEntity<ApiResponse<Void>> deleteUser(@PathVariable UUID id) {
         userService.deleteUser(id);

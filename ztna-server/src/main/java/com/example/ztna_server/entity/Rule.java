@@ -3,7 +3,7 @@ package com.example.ztna_server.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import java.time.Instant;
-import java.util.List;
+import java.time.LocalTime;
 import java.util.Set;
 import java.util.UUID;
 
@@ -39,6 +39,17 @@ public class Rule {
 
     @Column(name = "expires_at")
     private Instant expiresAt;
+
+    /** Khung giờ được truy cập trong ngày (cả hai null: không giới hạn). from > to nghĩa là qua đêm, ví dụ 22:00–06:00. */
+    @Column(name = "allowed_from")
+    private LocalTime allowedFrom;
+
+    @Column(name = "allowed_to")
+    private LocalTime allowedTo;
+
+    /** Các dải IP của máy người dùng được truy cập, cách nhau bởi dấu phẩy (null: mọi IP). */
+    @Column(name = "allowed_cidrs", length = 500)
+    private String allowedCidrs;
 
     @ManyToMany(fetch = FetchType.LAZY)
     @JoinTable(

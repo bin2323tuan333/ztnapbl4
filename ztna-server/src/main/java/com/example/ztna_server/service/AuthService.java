@@ -5,22 +5,19 @@ import com.example.ztna_server.dto.response.AuthResponse;
 import com.example.ztna_server.dto.response.LoginResponse;
 import com.example.ztna_server.entity.RefreshToken;
 import com.example.ztna_server.entity.User;
-import com.example.ztna_server.exception.ErrorCode;
 import com.example.ztna_server.enums.TargetType;
 import com.example.ztna_server.exception.AppException;
+import com.example.ztna_server.exception.ErrorCode;
 import com.example.ztna_server.repository.RefreshTokenRepository;
 import com.example.ztna_server.repository.UserRepository;
+import com.example.ztna_server.security.LoginAttemptService;
 import com.example.ztna_server.security.SecurityUtils;
-import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.web.context.request.RequestContextHolder;
-import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Instant;
 import java.util.Optional;
-import java.util.UUID;
 
 @Service
 @RequiredArgsConstructor
@@ -32,122 +29,90 @@ public class AuthService {
     private final PasswordEncoder passwordEncoder;
     private final RefreshTokenRepository refreshTokenRepository;
     private final AuditService auditService;
+    private final LoginAttemptService loginAttemptService;
+
+    private volatile String dummyHash;
 
     public AuthResponse login(LoginRequest request) {
-        String ip = getClientIp();
+        String ip = SecurityUtils.clientIp();
+        String username = request.getUsername().trim();
+        loginAttemptService.checkAllowed(username, ip);
 
-        User user = userRepository.findByUsername(request.getUsername())
-                .orElseThrow(() -> {
-                    auditService.log(
-                            null,
-                            request.getUsername(),
-                            "LOGIN_FAILED",
-                            TargetType.USER,
-                            null,
-                            request.getUsername(),
-                            ip
-                    );
-                    return new AppException(ErrorCode.INVALID_CREDENTIALS);
-                });
+        User user = userRepository.findByUsername(username).orElse(null);
+        if (user == null) {
+            // So mật khẩu với một hash giả để thời gian trả lời giống như khi user tồn tại
+            passwordEncoder.matches(request.getPassword(), dummyHash());
+            failLogin(null, username, ip, ErrorCode.INVALID_CREDENTIALS);
+        }
+
+        // Kiểm khoá trước khi so mật khẩu: tài khoản bị khoá luôn trả 403, kẻ dò không biết mật khẩu đúng hay sai
+        if (!Boolean.TRUE.equals(user.getEnabled())) {
+            failLogin(user, username, ip, ErrorCode.ACCOUNT_LOCKED);
+        }
 
         if (!passwordEncoder.matches(request.getPassword(), user.getPassword())) {
-            auditService.log(
-                    user.getId(),
-                    user.getUsername(),
-                    "LOGIN_FAILED",
-                    TargetType.USER,
-                    user.getId().toString(),
-                    user.getUsername(),
-                    ip
-            );
-            throw new AppException(ErrorCode.INVALID_CREDENTIALS);
+            failLogin(user, username, ip, ErrorCode.INVALID_CREDENTIALS);
         }
 
-        if (!user.getEnabled()) {
-            throw new AppException(ErrorCode.ACCOUNT_LOCKED);
-        }
-
+        loginAttemptService.onSuccess(username, ip);
         userService.updateLastLogin(user.getId());
+        auditService.log(user.getId(), user.getUsername(), "LOGIN", TargetType.USER,
+                user.getId().toString(), user.getUsername(), ip);
 
-        auditService.log(
-                user.getId(),
-                user.getUsername(),
-                "LOGIN",
-                TargetType.USER,
-                user.getId().toString(),
-                user.getUsername(),
-                ip
-        );
-
-        Optional<RefreshToken> existRefreshToken = refreshTokenRepository.findByUserId(user.getId());
-
-        String refrenshToken;
         String accessToken = jwtService.generateAccessToken(user);
 
-        if (existRefreshToken.isPresent() && !jwtService.isTokenExpired(existRefreshToken.get().getToken())) {
-            refrenshToken = existRefreshToken.get().getToken();
-
+        Optional<RefreshToken> existing = refreshTokenRepository.findByUserId(user.getId());
+        if (existing.isPresent() && !jwtService.isTokenExpired(existing.get().getToken())) {
             return AuthResponse.builder()
                     .accessToken(accessToken)
-                    .refreshToken(refrenshToken)
+                    .refreshToken(existing.get().getToken())
                     .build();
-        } else if (existRefreshToken.isPresent()) {
-            refreshTokenRepository.delete(existRefreshToken.get());
         }
+        existing.ifPresent(refreshTokenRepository::delete);
 
-        refrenshToken = jwtService.generateRefreshToken(user);
-        RefreshToken newRefreshToken = RefreshToken.builder()
-                .token(refrenshToken)
-                .expiredAt(jwtService.extractExpiration(refrenshToken).toInstant())
+        String refreshToken = jwtService.generateRefreshToken(user);
+        refreshTokenRepository.save(RefreshToken.builder()
+                .token(refreshToken)
+                .expiredAt(jwtService.extractExpiration(refreshToken).toInstant())
                 .user(user)
                 .active(true)
-                .build();
-        refreshTokenRepository.save(newRefreshToken);
+                .build());
 
         return AuthResponse.builder()
                 .accessToken(accessToken)
-                .refreshToken(refrenshToken)
+                .refreshToken(refreshToken)
                 .build();
     }
 
-    public void logout(UUID id) {
-        String ip = getClientIp();
-        if (id == null) {
-            throw new AppException(ErrorCode.USER_NOT_FOUND);
-        }
-        refreshTokenRepository.findByUserId(id)
-                .ifPresentOrElse(
-                        refreshToken -> {
-                            refreshTokenRepository.delete(refreshToken);
-
-                            auditService.log(
-                                    id,
-                                    SecurityUtils.currentUsername(),
-                                    "LOGOUT",
-                                    TargetType.USER,
-                                    id.toString(),
-                                    null,
-                                    ip
-                            );
-                        },
-                        () -> { }
-                );
+    private void failLogin(User user, String username, String ip, ErrorCode error) {
+        loginAttemptService.onFailure(username, ip);
+        auditService.log(
+                user != null ? user.getId() : null,
+                username,
+                "LOGIN_FAILED",
+                TargetType.USER,
+                user != null ? user.getId().toString() : null,
+                error == ErrorCode.ACCOUNT_LOCKED ? username + " (tài khoản bị khoá)" : username,
+                ip
+        );
+        throw new AppException(error);
     }
 
+    private String dummyHash() {
+        if (dummyHash == null) {
+            dummyHash = passwordEncoder.encode("dummy-password-for-timing");
+        }
+        return dummyHash;
+    }
+
+    /** Thu hồi refresh token đang dùng. Token không tồn tại thì bỏ qua: đăng xuất luôn thành công. */
     public void logoutByRefreshToken(String refreshTokenStr) {
         if (refreshTokenStr == null || refreshTokenStr.isBlank()) return;
         refreshTokenRepository.findByToken(refreshTokenStr).ifPresent(token -> {
             User user = token.getUser();
             refreshTokenRepository.delete(token);
-            auditService.log(
-                    user.getId(),
-                    user.getUsername(),
-                    "LOGOUT",
-                    TargetType.USER,
-                    user.getId().toString(),
-                    user.getUsername(),
-                    getClientIp()
-            );
+            auditService.log(user.getId(), user.getUsername(), "LOGOUT", TargetType.USER,
+                    user.getId().toString(), user.getUsername(), SecurityUtils.clientIp());
         });
     }
 
@@ -162,42 +127,13 @@ public class AuthService {
 
         User user = dbToken.getUser();
         if (!Boolean.TRUE.equals(user.getEnabled())) {
-            // Tài khoản đã bị khoá: không cấp access token mới
             throw new AppException(ErrorCode.ACCOUNT_LOCKED);
         }
-        String newAccessToken = jwtService.generateAccessToken(user);
 
-        auditService.log(
-                user.getId(),
-                user.getUsername(),
-                "REFRESH_TOKEN",
-                TargetType.USER,
-                user.getId().toString(),
-                user.getUsername(),
-                getClientIp()
-        );
+        auditService.log(user.getId(), user.getUsername(), "REFRESH_TOKEN", TargetType.USER,
+                user.getId().toString(), user.getUsername(), SecurityUtils.clientIp());
         return LoginResponse.builder()
-                .accessToken(newAccessToken)
+                .accessToken(jwtService.generateAccessToken(user))
                 .build();
-    }
-
-    public void logoutAll() {
-        refreshTokenRepository.deleteAll();
-    }
-
-    private String getClientIp() {
-        try {
-            ServletRequestAttributes attrs = (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
-            if (attrs == null) return "unknown";
-
-            HttpServletRequest request = attrs.getRequest();
-            String ip = request.getHeader("X-Forwarded-For");
-            if (ip == null || ip.isBlank()) {
-                ip = request.getRemoteAddr();
-            }
-            return ip;
-        } catch (Exception e) {
-            return null;
-        }
     }
 }

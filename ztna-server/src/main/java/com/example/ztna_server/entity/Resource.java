@@ -52,7 +52,6 @@ public class Resource {
     @Builder.Default
     private Instant updatedAt = Instant.now();
 
-    // THÊM DÒNG NÀY: Để truy vấn ngược từ App ra các Rule (nếu cần)
     @ManyToMany(mappedBy = "resources", fetch = FetchType.LAZY)
     private List<Rule> rules;
 }

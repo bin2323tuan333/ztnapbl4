@@ -1,20 +1,16 @@
-
 package com.example.ztna_server.service;
 
 import com.example.ztna_server.entity.User;
+import com.example.ztna_server.event.AccessPolicyChangedEvent;
 import com.example.ztna_server.protocol.frames.CloseFrame;
-import com.example.ztna_server.protocol.frames.ResourceAccessFrame;
 import com.example.ztna_server.protocol.frames.ResourceResFrame;
-import com.example.ztna_server.repository.ConnectorRepository;
 import com.example.ztna_server.repository.ResourceRepository;
 import com.example.ztna_server.repository.UserRepository;
-import com.example.ztna_server.runtime.connection.agent.AgentConnection;
-import com.example.ztna_server.runtime.connection.agent.AgentConnectionRegistry;
+import com.example.ztna_server.runtime.connection.agent.AccessTicketRegistry;
 import com.example.ztna_server.runtime.connection.agent.PendingConnect;
 import com.example.ztna_server.runtime.connection.agent.PendingConnectRegistry;
 import com.example.ztna_server.runtime.connection.connector.ConnectorConnection;
 import com.example.ztna_server.runtime.connection.connector.ConnectorConnectionRegistry;
-import com.example.ztna_server.runtime.routing.RoutingRegistry;
 import com.example.ztna_server.runtime.session.SessionContext;
 import com.example.ztna_server.runtime.session.SessionManager;
 import com.example.ztna_server.runtime.session.SessionState;
@@ -23,7 +19,6 @@ import io.netty.channel.Channel;
 import io.netty.handler.codec.http.websocketx.BinaryWebSocketFrame;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import com.example.ztna_server.event.AccessPolicyChangedEvent;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.event.TransactionalEventListener;
@@ -33,52 +28,44 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+/**
+ * Vòng đời của phiên (stream): mở khi Connector xác nhận CONNECT, đóng khi một bên gửi CLOSE,
+ * khi Agent/Connector mất kết nối, khi admin ngắt tay, hoặc khi kiểm lại thấy người dùng không còn quyền.
+ */
 @Slf4j
 @Service
 @RequiredArgsConstructor
 public class SessionLifecycleService {
-    private final RoutingRegistry routingRegistry;
     private final ConnectorConnectionRegistry connectorConnectionRegistry;
-    private final AgentConnectionRegistry agentConnectionRegistry;
-
     private final PendingConnectRegistry pendingConnectRegistry;
+    private final AccessTicketRegistry accessTicketRegistry;
     private final SessionManager sessionManager;
-
     private final UserRepository userRepository;
     private final ResourceRepository resourceRepository;
-    private final ConnectorRepository connectorRepository;
-
     private final RuleService ruleService;
-    private final AccessLogService accessLogService;
-
 
     public boolean openSession(String streamId) {
-        PendingConnect c = pendingConnectRegistry.get(streamId);
+        PendingConnect c = pendingConnectRegistry.remove(streamId);
         if (c == null) {
             return false;
         }
 
+        ConnectorConnection connectorConnection = connectorConnectionRegistry.getByConnectorId(c.getConnectorId());
         Channel agentChannel = c.getAgentChannel();
         if (agentChannel == null || !agentChannel.isActive()) {
-            AgentConnection agentConnection = agentConnectionRegistry.getByUserId(c.getUserId());
-            agentChannel = agentConnection != null ? agentConnection.getChannel() : null;
-            if (agentChannel == null || !agentChannel.isActive()) {
-                pendingConnectRegistry.remove(streamId);
-                return false;
-            }
+            // Agent đã mất kết nối trong lúc chờ: báo connector đóng TCP vừa mở
+            if (connectorConnection != null) sendClose(connectorConnection.getChannel(), streamId);
+            return false;
         }
-
-        ConnectorConnection connectorConnection = connectorConnectionRegistry.getByConnectorId(c.getConnectorId());
         if (connectorConnection == null || !connectorConnection.isActive()) {
-            pendingConnectRegistry.remove(streamId);
             sendResourceFail(agentChannel, c.getRequestId(), "Connector offline");
             return false;
         }
 
         User user = userRepository.findById(UUID.fromString(c.getUserId())).orElse(null);
         if (user == null || !Boolean.TRUE.equals(user.getEnabled())) {
-            pendingConnectRegistry.remove(streamId);
             sendResourceFail(agentChannel, c.getRequestId(), "Tài khoản đã bị khóa");
+            sendClose(connectorConnection.getChannel(), streamId);
             return false;
         }
 
@@ -89,21 +76,20 @@ public class SessionLifecycleService {
                 .resourceId(c.getResourceId())
                 .agentChannel(agentChannel)
                 .connectorChannel(connectorConnection.getChannel())
+                .clientIp(c.getClientIp())
                 .state(SessionState.ACTIVE)
                 .build();
-
         sessionManager.add(session);
-        pendingConnectRegistry.remove(streamId);
 
         agentChannel.writeAndFlush(new BinaryWebSocketFrame(Unpooled.wrappedBuffer(
                 new ResourceResFrame(c.getRequestId(), streamId, ResourceResFrame.STATUS_OK, "").encode()
         ))).addListener(f -> {
             if (!f.isSuccess()) {
-                sessionManager.failSession(streamId, "Cannot resend to agent");
+                closeSession(streamId, "Không gửi được phản hồi tới Agent");
             }
         });
 
-        log.info("[Lifecycle] SESSION_OPENED streamId={}, user={}, app={}", streamId, c.getUserId(), c.getResourceId());
+        log.info("[Lifecycle] Mở phiên stream={}, user={}, app={}, ip={}", streamId, user.getUsername(), c.getResourceId(), c.getClientIp());
         return true;
     }
 
@@ -123,19 +109,24 @@ public class SessionLifecycleService {
         closeSession(streamId, reason);
     }
 
-    public void closeSession(String streamId, String reason) {
+    /** Đóng phiên và báo cả hai phía. Trả false nếu phiên không còn (đã đóng trước đó). */
+    public boolean closeSession(String streamId, String reason) {
         SessionContext session = sessionManager.get(streamId);
         if (session == null) {
-            return;
+            return false;
         }
-        // Xoá khỏi SessionManager trước: từ lúc này RelayEngine không chuyển tiếp DATA của stream này nữa.
-        // Nếu một luồng khác đã đóng trước thì thôi, không gửi CLOSE lần hai.
+        // Xoá khỏi SessionManager trước: từ lúc này RelayEngine không chuyển tiếp DATA của stream này nữa
         if (!sessionManager.closeSession(streamId, reason)) {
-            return;
+            return false;
         }
-        log.info("[Lifecycle] Closing session: stream={}, reason={}", streamId, reason);
+        log.info("[Lifecycle] Đóng phiên stream={}, lý do={}", streamId, reason);
         sendClose(session.getAgentChannel(), streamId);
         sendClose(session.getConnectorChannel(), streamId);
+        return true;
+    }
+
+    public List<SessionContext> getActiveSessions() {
+        return sessionManager.getAll();
     }
 
     // ─────────── Xác minh liên tục (Zero Trust) ───────────
@@ -146,34 +137,34 @@ public class SessionLifecycleService {
         revalidateSessions(event.reason());
     }
 
-    /** Lưới an toàn: kiểm định kỳ, bắt cả trường hợp rule hết hạn theo thời gian (expiresAt). */
+    /** Kiểm định kỳ: bắt các trường hợp đổi theo thời gian (rule hết hạn, ra ngoài khung giờ) và dọn vé hết hạn. */
     @Scheduled(fixedDelayString = "15000", initialDelayString = "15000")
     public void revalidatePeriodically() {
+        accessTicketRegistry.removeExpired();
         revalidateSessions("kiểm tra định kỳ");
     }
 
     /**
-     * Đóng mọi phiên đang mở mà người dùng không còn quyền:
-     * tài khoản bị khoá/xoá, không còn rule đang bật và còn hạn, hoặc ứng dụng/connector bị tắt/xoá.
+     * Đóng mọi phiên đang mở mà người dùng không còn quyền: tài khoản bị khoá/xoá, ứng dụng/connector bị tắt/xoá,
+     * hoặc không còn rule nào cho phép (rule bị tắt, xoá, hết hạn, ngoài khung giờ, IP không còn hợp lệ).
      */
     public void revalidateSessions(String trigger) {
         List<SessionContext> sessions = sessionManager.getAll();
         if (sessions.isEmpty()) return;
 
-        Map<String, Boolean> decisionCache = new HashMap<>(); // userId|resourceId -> còn quyền?
+        Map<String, String> decisionCache = new HashMap<>();
         int closed = 0;
         for (SessionContext s : sessions) {
-            String key = s.getUserId() + "|" + s.getResourceId();
-            String denyReason = decisionCache.containsKey(key)
-                    ? (decisionCache.get(key) ? null : "không còn quyền truy cập")
-                    : checkAccess(s.getUserId(), s.getResourceId());
-            decisionCache.putIfAbsent(key, denyReason == null);
-
-            if (denyReason != null) {
+            String key = s.getUserId() + "|" + s.getResourceId() + "|" + s.getClientIp();
+            String denyReason = decisionCache.computeIfAbsent(key,
+                    k -> {
+                        String r = checkAccess(s.getUserId(), s.getResourceId(), s.getClientIp());
+                        return r == null ? "" : r;
+                    });
+            if (!denyReason.isEmpty()) {
                 log.warn("[Lifecycle] Thu hồi phiên stream={}, user={}, resource={}: {} (do {})",
                         s.getStreamId(), s.getUserId(), s.getResourceId(), denyReason, trigger);
-                closeSession(s.getStreamId(), "REVOKED: " + denyReason);
-                closed++;
+                if (closeSession(s.getStreamId(), "REVOKED: " + denyReason)) closed++;
             }
         }
         if (closed > 0) {
@@ -181,8 +172,8 @@ public class SessionLifecycleService {
         }
     }
 
-    /** @return null nếu còn quyền, ngược lại là lý do bị thu hồi */
-    private String checkAccess(String userIdStr, String resourceIdStr) {
+    /** null nếu còn quyền, ngược lại là lý do bị thu hồi. Lỗi khi kiểm thì coi như mất quyền (fail-closed). */
+    private String checkAccess(String userIdStr, String resourceIdStr, String clientIp) {
         try {
             UUID userId = UUID.fromString(userIdStr);
             UUID resourceId = UUID.fromString(resourceIdStr);
@@ -194,31 +185,13 @@ public class SessionLifecycleService {
             if (!resourceRepository.existsByIdAndEnabledTrueAndConnectorEnabledTrue(resourceId)) {
                 return "ứng dụng hoặc connector đã bị tắt hoặc xoá";
             }
-            if (!ruleService.hasAccess(userId, resourceId)) {
-                return "không còn rule cho phép (rule bị tắt, xoá, hết hạn hoặc người dùng bị gỡ khỏi rule)";
-            }
-            return null;
+            RuleService.AccessDecision decision = ruleService.checkAccess(userId, resourceId, clientIp);
+            return decision.allowed() ? null : decision.reason();
         } catch (Exception e) {
-            // Không kiểm được thì đóng phiên (fail-closed), đúng nguyên tắc Zero Trust
             log.error("[Lifecycle] Lỗi khi kiểm lại quyền user={}, resource={}", userIdStr, resourceIdStr, e);
             return "lỗi khi kiểm tra quyền";
         }
     }
-
-
-    private void sendClose(Channel channel, String streamId) {
-        if (channel == null || !channel.isActive()) {
-            return;
-        }
-
-        CloseFrame frame = new CloseFrame();
-        frame.setStreamId(streamId);
-
-        channel.writeAndFlush(new BinaryWebSocketFrame(
-                Unpooled.wrappedBuffer(frame.encode())
-        ));
-    }
-
 
     /** Kênh Agent đóng: huỷ mọi yêu cầu đang chờ và đóng mọi phiên đi qua kênh đó (của mọi người dùng trên Agent). */
     public void onAgentChannelClosed(Channel agentChannel) {
@@ -227,69 +200,35 @@ public class SessionLifecycleService {
                 pendingConnectRegistry.remove(pending.getStreamId());
             }
         }
-
-        List<SessionContext> sessions = sessionManager.getAll().stream()
+        sessionManager.getAll().stream()
                 .filter(s -> s.getAgentChannel() == agentChannel)
-                .toList();
-        log.info("[Lifecycle] Agent disconnected, closing {} sessions", sessions.size());
-        for (SessionContext session : sessions) {
-            closeSession(session.getStreamId(), "AGENT_DISCONNECTED");
-        }
+                .forEach(s -> closeSession(s.getStreamId(), "AGENT_DISCONNECTED"));
     }
 
-
+    /** Connector mất kết nối: báo lỗi cho các yêu cầu đang chờ và đóng mọi phiên của connector. */
     public void onConnectorDisconnect(String connectorId) {
-        List<PendingConnect> pendingList = pendingConnectRegistry.getByConnectorId(connectorId);
-
-        for (PendingConnect pending : pendingList) {
-            pendingConnectRegistry.remove(pending.getStreamId());
+        for (PendingConnect pending : pendingConnectRegistry.removeByConnectorId(connectorId)) {
             sendResourceFail(pending.getAgentChannel(), pending.getRequestId(), "Connector đã mất kết nối");
         }
-
-        List<SessionContext> sessions = sessionManager.getByConnectorId(connectorId);
-        log.info("[Lifecycle] Connector connection {} disconnected, closing {} sessions", connectorId, sessions.size());
-        for (SessionContext session : sessions) {
+        for (SessionContext session : sessionManager.getByConnectorId(connectorId)) {
             closeSession(session.getStreamId(), "CONNECTOR_DISCONNECTED");
         }
     }
 
-
-
-
-    private void sendResourceSuccess(Channel channel, String requestId, String streamId) {
+    private void sendClose(Channel channel, String streamId) {
         if (channel == null || !channel.isActive()) {
             return;
         }
-        ResourceResFrame response = new ResourceResFrame(requestId, streamId, ResourceResFrame.STATUS_OK, "");
-        channel.writeAndFlush(new BinaryWebSocketFrame(
-                Unpooled.wrappedBuffer(response.encode())
-        ));
+        CloseFrame frame = new CloseFrame();
+        frame.setStreamId(streamId);
+        channel.writeAndFlush(new BinaryWebSocketFrame(Unpooled.wrappedBuffer(frame.encode())));
     }
-
 
     private void sendResourceFail(Channel channel, String requestId, String reason) {
         if (channel == null || !channel.isActive()) {
             return;
         }
         ResourceResFrame response = new ResourceResFrame(requestId, "", ResourceResFrame.STATUS_ERROR, reason);
-        channel.writeAndFlush(new BinaryWebSocketFrame(
-                Unpooled.wrappedBuffer(response.encode())
-        ));
-    }
-
-
-
-    public static String getIpAddress(Channel channel) {
-        if (channel == null || channel.remoteAddress() == null) {
-            return "Unknown";
-        }
-
-        if (channel.remoteAddress() instanceof java.net.InetSocketAddress address) {
-            return address.getAddress() != null
-                    ? address.getAddress().getHostAddress()
-                    : address.getHostString();
-        }
-
-        return channel.remoteAddress().toString();
+        channel.writeAndFlush(new BinaryWebSocketFrame(Unpooled.wrappedBuffer(response.encode())));
     }
 }

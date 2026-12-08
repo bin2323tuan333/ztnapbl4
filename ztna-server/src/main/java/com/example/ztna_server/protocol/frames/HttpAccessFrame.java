@@ -29,7 +29,7 @@ public class HttpAccessFrame extends Frame {
         byte[] appIdBuf = appId.getBytes(StandardCharsets.UTF_8);
         byte[] jwtBuf   = jwt.getBytes(StandardCharsets.UTF_8);
 
-        // Format mới: [reqIdLen 4B][reqId N][appIdLen 4B][appId M][jwtLen 4B][jwt K]
+        // Định dạng: [reqIdLen 4B][reqId N][appIdLen 4B][appId M][jwtLen 4B][jwt K]
         ByteBuffer bb = ByteBuffer.allocate(4 + reqIdBuf.length + 4 + appIdBuf.length + 4 + jwtBuf.length);
 
         bb.putInt(reqIdBuf.length);
@@ -52,7 +52,6 @@ public class HttpAccessFrame extends Frame {
 
         ByteBuffer bb = ByteBuffer.wrap(payload);
 
-        // 1. Đọc requestId
         int reqIdLen = bb.getInt();
         if (reqIdLen < 0 || reqIdLen > bb.remaining()) {
             throw new IllegalArgumentException("reqIdLen không hợp lệ: " + reqIdLen);
@@ -61,7 +60,6 @@ public class HttpAccessFrame extends Frame {
         bb.get(reqIdBuf);
         this.requestId = new String(reqIdBuf, StandardCharsets.UTF_8);
 
-        // 2. Đọc appId
         int appIdLen = bb.getInt();
         if (appIdLen < 0 || appIdLen > bb.remaining()) {
             throw new IllegalArgumentException("appIdLen không hợp lệ: " + appIdLen);
@@ -70,7 +68,6 @@ public class HttpAccessFrame extends Frame {
         bb.get(appIdBuf);
         this.appId = new String(appIdBuf, StandardCharsets.UTF_8);
 
-        // 3. Đọc jwt
         int jwtLen = bb.getInt();
         if (jwtLen < 0 || jwtLen > bb.remaining()) {
             throw new IllegalArgumentException("jwtLen không hợp lệ: " + jwtLen);

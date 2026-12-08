@@ -4,13 +4,20 @@ import io.netty.channel.Channel;
 import jakarta.annotation.PreDestroy;
 import org.springframework.stereotype.Component;
 
-import java.util.*;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Component
+/**
+ * Các Connector đang kết nối, tra theo connectorId hoặc connectionId.
+ * Ghi được khoá bằng synchronized; đọc từ nhiều luồng Netty và Spring nên dùng ConcurrentHashMap.
+ */
 public class ConnectorConnectionRegistry {
 
-    private final Map<String, ConnectorConnection> byConnectionId = new HashMap<>();
-    private final Map<String, ConnectorConnection> byConnectorId  = new HashMap<>();
+    private final Map<String, ConnectorConnection> byConnectionId = new ConcurrentHashMap<>();
+    private final Map<String, ConnectorConnection> byConnectorId  = new ConcurrentHashMap<>();
 
     public ConnectorConnection register(String connectorId, Channel channel) {
         if (connectorId == null || connectorId.isBlank()) {

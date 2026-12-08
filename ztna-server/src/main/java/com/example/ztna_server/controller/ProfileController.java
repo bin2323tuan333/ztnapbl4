@@ -1,5 +1,6 @@
 package com.example.ztna_server.controller;
 
+import com.example.ztna_server.dto.request.ChangePasswordRequest;
 import com.example.ztna_server.dto.response.ApiResponse;
 import com.example.ztna_server.dto.response.UserResponse;
 import com.example.ztna_server.service.UserService;
@@ -14,7 +15,7 @@ import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("api/v1/users")
+@RequestMapping("/api/v1/users")
 @PreAuthorize("isAuthenticated()")
 public class ProfileController {
     private final UserService userService;
@@ -29,15 +30,11 @@ public class ProfileController {
         );
     }
 
-//    @PatchMapping("/me/password")
-//    public ResponseEntity<ApiResponse<Void>> changeMyPassword(
-//            @AuthenticationPrincipal String userIdStr,
-//            @Valid @RequestBody ChangePasswordRequest request) {
-//        UUID userId = UUID.fromString(userIdStr);
-//        userService.changePassword(userId, request);
-//        return ResponseEntity.ok(
-//                ApiResponse.<Void>builder()
-//                        .build()
-//        );
-//    }
+    @PatchMapping("/me/password")
+    public ResponseEntity<ApiResponse<Void>> changeMyPassword(
+            @AuthenticationPrincipal String userIdStr,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        userService.changePassword(UUID.fromString(userIdStr), request);
+        return ResponseEntity.ok(ApiResponse.<Void>builder().build());
+    }
 }

@@ -6,6 +6,7 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+/** Yêu cầu mở stream đã gửi CONNECT tới Connector, đang chờ CONNECT_ACK. */
 @Data
 @AllArgsConstructor
 @NoArgsConstructor
@@ -16,7 +17,7 @@ public class PendingConnect {
     private String userId;
     private String connectorId;
     private String resourceId;
-    // Kênh Agent đã gửi RESOURCE_ACCESS. Lưu trực tiếp vì nhiều người dùng có thể dùng chung một Agent,
-    // không tra ngược theo userId được.
+    private String clientIp;
+    /** Kênh Agent đã gửi RESOURCE_ACCESS (nhiều người dùng có thể dùng chung một Agent nên lưu trực tiếp). */
     private Channel agentChannel;
 }
