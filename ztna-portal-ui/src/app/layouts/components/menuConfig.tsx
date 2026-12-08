@@ -55,6 +55,7 @@ export const ADMIN_MENU: MenuItem[] = [
         label: 'Nhật ký & Kiểm toán',
         icon: <ScrollText size={20} />,
         children: [
+            { label: 'Phiên đang hoạt động', path: '/sessions' },
             { label: 'Log truy cập', path: '/network-logs' },
             { label: 'Log kiểm toán', path: '/audit-logs' },
         ],

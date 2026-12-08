@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Trash2 } from 'lucide-react';
 import type { RuleSummary } from '../api/ruleApi';
-import { ToggleSwitch } from './ToggleSwitch';
+import { describeContext } from '../utils/ruleContext';
+import { ToggleSwitch } from '@/components/common/ToggleSwitch';
 
 interface Props {
     rule: RuleSummary;
@@ -17,7 +18,7 @@ const isExpiredNow = (expiresAt: string | null) =>
     expiresAt !== null && new Date(expiresAt).getTime() <= Date.now();
 
 export const RuleRow = ({ rule, onToggle, onView, onDelete }: Props) => {
-    // Rule đã hết hạn chưa. Hẹn giờ đúng lúc hết hạn để tự đổi giao diện, không cần F5
+    // Hẹn giờ đúng lúc hết hạn để tự đổi giao diện, không cần tải lại trang
     const [expired, setExpired] = useState(() => isExpiredNow(rule.expiresAt));
 
     useEffect(() => {
@@ -39,17 +40,17 @@ export const RuleRow = ({ rule, onToggle, onView, onDelete }: Props) => {
 
     return (
         <tr className="table-row" onClick={onView} style={{ cursor: 'pointer' }}>
-            {/* 1. Tên Rule */}
             <td className="font-medium" style={{ color: '#3b82f6' }}>
                 {rule.name}
+                {describeContext(rule) && (
+                    <div><span className="rule-context-badge" title="Điều kiện ngữ cảnh">{describeContext(rule)}</span></div>
+                )}
             </td>
 
-            {/* 2. Ngày tạo */}
             <td className="text-muted">
                 {formatDate(rule.createdAt)}
             </td>
 
-            {/* 3. Thời hạn: hết hạn rồi thì ghi "Hết hạn" thay cho ngày giờ */}
             <td className="text-muted">
                 {expired ? (
                     <span style={{
@@ -68,18 +69,14 @@ export const RuleRow = ({ rule, onToggle, onView, onDelete }: Props) => {
                 )}
             </td>
 
-            {/* 4. Bật/Tắt: rule hết hạn thì ẩn công tắc (bật lại cũng không có tác dụng) */}
             <td style={{ textAlign: 'center' }}>
                 {expired ? (
                     <span style={{ color: '#9ca3af' }}>—</span>
                 ) : (
-                    <div onClick={(e) => e.stopPropagation()}>
-                        <ToggleSwitch enabled={rule.enabled} onChange={onToggle} />
-                    </div>
+                    <ToggleSwitch enabled={rule.enabled} onChange={onToggle} />
                 )}
             </td>
 
-            {/* Cột thao tác (chỉ giữ nút Xóa) */}
             <td style={{ textAlign: 'center', width: '80px' }}>
                 <button
                     className="icon-btn danger"

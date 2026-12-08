@@ -1,4 +1,3 @@
-// src/features/reports/api/reportApi.ts
 import { getRequest } from '@/shared/utils/apiClient';
 
 // ───────────── Kiểu dữ liệu (khớp ReportResponse của backend) ─────────────

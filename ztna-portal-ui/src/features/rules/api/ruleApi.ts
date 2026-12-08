@@ -21,6 +21,9 @@ export interface RuleSummary {
     createdAt: string;
     expiresAt: string | null;
     enabled: boolean;
+    allowedFrom: string | null;
+    allowedTo: string | null;
+    allowedCidrs: string | null;
 }
 
 export interface RuleDetail {
@@ -30,15 +33,30 @@ export interface RuleDetail {
     createdAt: string;
     expiresAt: string | null;
     enabled: boolean;
+    allowedFrom: string | null;
+    allowedTo: string | null;
+    allowedCidrs: string | null;
     users: UserInfo[];
     resources: ResourceInfo[];
 }
 
-export interface CreateRulePayload {
+export interface RuleContext {
+    allowedFrom?: string | null;
+    allowedTo?: string | null;
+    allowedCidrs?: string | null;
+}
+
+export interface CreateRulePayload extends RuleContext {
     name: string;
     description?: string;
     enabled?: boolean;
     expiresAt?: string;
+}
+
+export interface UpdateRulePayload extends RuleContext {
+    name: string;
+    description?: string | null;
+    expiresAt?: string | null;
 }
 
 export const ruleApi = {
@@ -52,6 +70,10 @@ export const ruleApi = {
 
     createRule: async (data: CreateRulePayload): Promise<void> => {
         return await postRequest('/api/v1/admin/rules', data);
+    },
+
+    updateRule: async (id: string, data: UpdateRulePayload): Promise<RuleDetail> => {
+        return await putRequest(`/api/v1/admin/rules/${id}`, data);
     },
 
     updateRuleUsers: async (id: string, userIds: string[]): Promise<void> => {

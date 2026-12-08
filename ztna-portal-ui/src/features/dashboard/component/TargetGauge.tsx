@@ -1,6 +1,5 @@
 import { PieChart, Pie, Cell, ResponsiveContainer } from 'recharts';
 
-// src/features/dashboard/component/TargetGauge.tsx
 
 interface Props {
     data: {

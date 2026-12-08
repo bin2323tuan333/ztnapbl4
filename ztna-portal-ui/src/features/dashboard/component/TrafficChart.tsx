@@ -1,4 +1,3 @@
-// src/features/dashboard/component/TrafficChart.tsx
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
 
 interface Props {
@@ -7,12 +6,10 @@ interface Props {
 
 export const TrafficChart = ({ data }: Props) => {
     return (
-        // Thêm display flex để nó có thể giãn theo chiều dọc
         <div className="dashboard-panel" style={{ display: 'flex', flexDirection: 'column', height: '100%' }}>
             <div className="panel-header">
                 <h3>Hoạt động trong ngày</h3>
             </div>
-            {/* 🔥 Đổi height: 300 thành flex: 1, minHeight: 300 */}
             <div style={{ width: '100%', flex: 1, minHeight: 300 }}>
                 <ResponsiveContainer>
                     <BarChart data={data} margin={{ top: 20, right: 30, left: -20, bottom: 5 }}>

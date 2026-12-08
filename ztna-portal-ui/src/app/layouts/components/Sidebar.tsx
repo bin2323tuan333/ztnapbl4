@@ -5,12 +5,13 @@ import './Sidebar.css';
 
 interface SidebarProps {
     collapsed: boolean;
+    mobileOpen: boolean;
     onToggle: () => void;
 }
 
-const Sidebar = ({ collapsed, onToggle }: SidebarProps) => {
+const Sidebar = ({ collapsed, mobileOpen, onToggle }: SidebarProps) => {
     return (
-        <aside className={`sb-sidebar ${collapsed ? 'sb-collapsed' : ''}`}>
+        <aside className={`sb-sidebar ${collapsed ? 'sb-collapsed' : ''} ${mobileOpen ? 'sb-mobile-open' : ''}`}>
             <button
                 className="sb-toggle"
                 onClick={onToggle}

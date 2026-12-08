@@ -1,4 +1,3 @@
-// src/features/portal/hooks/usePortal.ts
 import { useEffect, useState } from 'react';
 import { portalApi } from '../api/portalApi';
 import type { Resource } from '../types';
@@ -24,7 +23,6 @@ export const usePortal = () => {
         fetchMyApps();
     }, []);
 
-    // Các hàm xử lý sự kiện
     const handleSelectResource = (res: Resource) => setSelectedResource(res);
     const handleCloseModal = () => setSelectedResource(null);
 

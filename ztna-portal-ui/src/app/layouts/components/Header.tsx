@@ -1,15 +1,22 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, ChevronDown, LogOut } from 'lucide-react';
-import { logout } from '../../../shared/utils/auth';
+import { Shield, ChevronDown, LogOut, KeyRound, Menu } from 'lucide-react';
+import { logout } from '@/shared/utils/auth';
+import { ChangePasswordModal } from '@/features/account';
 import './Header.css';
 
-const Header: React.FC = () => {
+interface HeaderProps {
+    /** Có thì hiện nút mở menu trên màn hình nhỏ (chỉ trang quản trị có sidebar). */
+    onMenuClick?: () => void;
+}
+
+const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
     const navigate = useNavigate();
     const [dropdownOpen, setDropdownOpen] = useState(false);
+    const [passwordOpen, setPasswordOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    const username = localStorage.getItem('username') || 'Admin';
+    const username = localStorage.getItem('username') || 'Người dùng';
 
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
@@ -23,13 +30,18 @@ const Header: React.FC = () => {
 
     const handleLogout = async () => {
         setDropdownOpen(false);
-        await logout();   // thu hồi refresh token phía server
+        await logout();
         navigate('/login');
     };
 
     return (
         <header className="hd-header">
             <div className="hd-left">
+                {onMenuClick && (
+                    <button className="hd-menu-btn" onClick={onMenuClick} aria-label="Mở menu">
+                        <Menu size={22} />
+                    </button>
+                )}
                 <div className="hd-logo-icon">
                     <Shield size={24} />
                 </div>
@@ -45,13 +57,18 @@ const Header: React.FC = () => {
                 </div>
                 {dropdownOpen && (
                     <div className="hd-dropdown">
-                        <button className="hd-dropdown-item" onClick={handleLogout}>
+                        <button className="hd-dropdown-item" onClick={() => { setDropdownOpen(false); setPasswordOpen(true); }}>
+                            <KeyRound size={16} />
+                            <span>Đổi mật khẩu</span>
+                        </button>
+                        <button className="hd-dropdown-item hd-dropdown-danger" onClick={handleLogout}>
                             <LogOut size={16} />
                             <span>Đăng xuất</span>
                         </button>
                     </div>
                 )}
             </div>
+            <ChangePasswordModal isOpen={passwordOpen} onClose={() => setPasswordOpen(false)} />
         </header>
     );
 };

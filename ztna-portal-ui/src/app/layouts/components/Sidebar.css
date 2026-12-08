@@ -181,3 +181,26 @@
     opacity: 0.5;
     flex-shrink: 0;
 }
+@media (max-width: 768px) {
+    .sb-sidebar,
+    .sb-sidebar.sb-collapsed {
+        position: fixed;
+        top: 64px;
+        bottom: 0;
+        left: 0;
+        width: 260px;
+        height: auto;
+        z-index: 200;
+        transform: translateX(-100%);
+        transition: transform 0.2s ease;
+        box-shadow: 4px 0 16px rgba(0, 0, 0, 0.12);
+    }
+
+    .sb-sidebar.sb-mobile-open {
+        transform: translateX(0);
+    }
+
+    .sb-toggle {
+        display: none;
+    }
+}

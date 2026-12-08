@@ -37,11 +37,9 @@ const SidebarItem = ({ item, collapsed, onRequestExpand }: SidebarItemProps) => 
     const handleClick = () => {
         if (hasChildren) {
             if (collapsed) {
-                // Đang collapsed → nhờ cha mở sidebar + mở dropdown luôn
                 onRequestExpand?.();
                 setIsOpen(true);
             } else {
-                // Đang mở → toggle bình thường
                 setIsOpen((prev) => !prev);
             }
         } else if (item.path) {

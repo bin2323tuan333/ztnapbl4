@@ -35,13 +35,10 @@ export const UsersPage = () => {
     const { users, isLoading, error, searchTerm, setSearchTerm,
         createUser, updateUser, resetPassword, toggleBlock, deleteUser } = useUsers(roleFilter);
 
-    // Thêm
     const [showCreate, setShowCreate] = useState(false);
     const [createForm, setCreateForm] = useState(EMPTY_CREATE);
-    // Sửa
     const [editing, setEditing] = useState<User | null>(null);
     const [editForm, setEditForm] = useState({ fullName: '', email: '', role: 'USER' as UserRole });
-    // Đặt lại mật khẩu
     const [resetting, setResetting] = useState<User | null>(null);
     const [newPassword, setNewPassword] = useState('');
     // Lỗi trong modal đang mở
@@ -149,7 +146,6 @@ export const UsersPage = () => {
                 </table>
             </div>
 
-            {/* Thêm người dùng */}
             <Modal isOpen={showCreate} onClose={() => setShowCreate(false)} title="Thêm người dùng">
                 <form className="ap-form" onSubmit={(e) => { e.preventDefault(); run(() => createUser(createForm), () => setShowCreate(false)); }}>
                     {formError && <div className="ap-error">{formError}</div>}
@@ -166,7 +162,6 @@ export const UsersPage = () => {
                 </form>
             </Modal>
 
-            {/* Sửa người dùng */}
             <Modal isOpen={editing !== null} onClose={() => setEditing(null)} title={`Sửa người dùng ${editing?.username ?? ''}`}>
                 <form className="ap-form" onSubmit={(e) => { e.preventDefault(); if (editing) run(() => updateUser(editing.id, editForm), () => setEditing(null)); }}>
                     {formError && <div className="ap-error">{formError}</div>}
@@ -179,7 +174,6 @@ export const UsersPage = () => {
                 </form>
             </Modal>
 
-            {/* Đặt lại mật khẩu */}
             <Modal isOpen={resetting !== null} onClose={() => setResetting(null)} title={`Đặt lại mật khẩu cho ${resetting?.username ?? ''}`}>
                 <form className="ap-form" onSubmit={(e) => {
                     e.preventDefault();

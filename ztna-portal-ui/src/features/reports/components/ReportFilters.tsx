@@ -1,4 +1,3 @@
-// src/features/reports/components/ReportFilters.tsx
 import { Download, Filter } from 'lucide-react';
 import DatePicker from 'react-datepicker';
 import 'react-datepicker/dist/react-datepicker.css';
@@ -20,7 +19,6 @@ export const ReportFilters = ({
     fromDate, setFromDate, toDate, setToDate, selectedApp, setSelectedApp, resources, onExport
 }: Props) => {
 
-    // 🔥 SỬA Ở ĐÂY: Trả về Date | undefined thay vì Date | null
     const parseDate = (dateStr: string): Date | undefined => {
         return dateStr ? new Date(dateStr) : undefined;
     };
@@ -36,7 +34,7 @@ export const ReportFilters = ({
         <div className="report-filters-bar">
             <div className="filter-group date-picker-group">
                 <DatePicker
-                    selected={parseDate(fromDate) || null} // selected có thể nhận null
+                    selected={parseDate(fromDate) || null}
                     onChange={(date: Date | null) => setFromDate(formatDate(date))}
                     selectsStart
                     startDate={parseDate(fromDate)}
@@ -54,7 +52,7 @@ export const ReportFilters = ({
                     selectsEnd
                     startDate={parseDate(fromDate)}
                     endDate={parseDate(toDate)}
-                    minDate={parseDate(fromDate)} // Bây giờ không còn lỗi nữa
+                    minDate={parseDate(fromDate)}
                     maxDate={new Date()}
                     placeholderText="Đến ngày"
                     dateFormat="dd/MM/yyyy"

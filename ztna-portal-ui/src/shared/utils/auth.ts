@@ -1,8 +1,9 @@
 import { jwtDecode } from 'jwt-decode';
+import { BACKEND_URL } from './config';
 
 export interface JwtPayload {
     sub: string;
-    role: string
+    role: string;
     exp: number;
 }
 
@@ -10,11 +11,16 @@ export function getCurrentUser(): JwtPayload | null {
     const token = localStorage.getItem('accessToken');
     if (!token) return null;
     try {
-        const payload = jwtDecode<JwtPayload>(token);
-        return payload;
+        return jwtDecode<JwtPayload>(token);
     } catch {
         return null;
     }
+}
+
+export function clearSession(): void {
+    localStorage.removeItem('accessToken');
+    localStorage.removeItem('username');
+    localStorage.removeItem('role');
 }
 
 /**
@@ -23,15 +29,9 @@ export function getCurrentUser(): JwtPayload | null {
  */
 export async function logout(): Promise<void> {
     try {
-        await fetch(`http://${window.location.hostname}:443/api/v1/auth/logout`, {
-            method: 'POST',
-            credentials: 'include',
-        });
+        await fetch(`${BACKEND_URL}/api/v1/auth/logout`, { method: 'POST', credentials: 'include' });
     } catch {
-        // bỏ qua: vẫn xoá phía trình duyệt
+        /* vẫn xoá phía trình duyệt */
     }
-    localStorage.removeItem('accessToken');
-    localStorage.removeItem('refreshToken');
-    localStorage.removeItem('username');
-    localStorage.removeItem('role');
+    clearSession();
 }

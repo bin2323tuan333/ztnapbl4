@@ -12,7 +12,7 @@ export const ConnectorsPage = () => {
 
     const [isFormOpen, setIsFormOpen] = useState(false);
     const [editingId, setEditingId] = useState<string | null>(null);
-    const [viewingId, setViewingId] = useState<string | null>(null); // State cho Modal Xem chi tiết
+    const [viewingId, setViewingId] = useState<string | null>(null);
 
     const handleCreate = () => {
         setEditingId(null);
@@ -20,7 +20,7 @@ export const ConnectorsPage = () => {
     };
 
     const handleEdit = (id: string) => {
-        setViewingId(null); // Đóng modal chi tiết nếu đang mở
+        setViewingId(null);
         setEditingId(id);
         setIsFormOpen(true);
     };
@@ -46,14 +46,14 @@ export const ConnectorsPage = () => {
                     <Search size={16} className="search-icon" />
                     <input
                         type="text"
-                        placeholder="Search connectors..."
+                        placeholder="Tìm connector..."
                         value={searchTerm}
                         onChange={(e) => setSearchTerm(e.target.value)}
                     />
                 </div>
                 <div className="toolbar-actions">
                     <button className="btn-black" onClick={handleCreate}>
-                        <Plus size={16} /> New Connector
+                        <Plus size={16} /> Thêm Connector
                     </button>
                 </div>
             </div>
@@ -65,7 +65,8 @@ export const ConnectorsPage = () => {
                     <thead>
                         <tr>
                             <th>Trạng thái</th>
-                            <th>Connector Name</th>
+                            <th>Tên Connector</th>
+                            <th>Kết nối</th>
                             <th>Ngày tạo</th>
                             <th style={{ textAlign: 'center' }}>Hành động</th>
                             <th style={{ textAlign: 'center' }}>Bật/Tắt</th>
@@ -73,9 +74,9 @@ export const ConnectorsPage = () => {
                     </thead>
                     <tbody>
                         {isLoading ? (
-                            <tr><td colSpan={5} className="text-center py-8">Đang tải...</td></tr>
+                            <tr><td colSpan={6} className="text-center py-8">Đang tải...</td></tr>
                         ) : connectors.length === 0 ? (
-                            <tr><td colSpan={5} className="text-center py-8">Chưa có Connector nào.</td></tr>
+                            <tr><td colSpan={6} className="text-center py-8">Chưa có Connector nào.</td></tr>
                         ) : (
                             connectors.map(c => (
                                 <ConnectorRow
@@ -92,7 +93,6 @@ export const ConnectorsPage = () => {
                 </table>
             </div>
 
-            {/* Modal Form (Thêm/Sửa) */}
             <ConnectorFormModal
                 isOpen={isFormOpen}
                 onClose={() => setIsFormOpen(false)}
@@ -100,7 +100,6 @@ export const ConnectorsPage = () => {
                 connectorId={editingId}
             />
 
-            {/* Modal Detail (Xem chi tiết) */}
             <ConnectorDetailModal
                 isOpen={!!viewingId}
                 onClose={() => setViewingId(null)}

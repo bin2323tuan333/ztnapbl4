@@ -11,17 +11,15 @@
     overflow: hidden; 
 }
 
-/* SỬA TẠI ĐÂY: Thêm display: flex, đổi overflow-y thành hidden */
 .ml-content {
     flex: 1;
     display: flex;
     flex-direction: column;
-    min-height: 0; /* Bắt buộc để ép nội dung con co lại đúng kích thước */
-    overflow: hidden; /* Tắt thanh cuộn ở đây, nhường quyền cuộn cho trang con */
+    min-height: 0;
+    overflow: hidden;
     background: #f9fafb;
 }
 
-/* SỬA TẠI ĐÂY: Ép thẻ inner phải vừa khít */
 .ml-content-inner {
     flex: 1;
     display: flex;
@@ -44,8 +42,24 @@
     background: #ffffff;
 }
 
+.ml-backdrop {
+    display: none;
+}
+
 @media (max-width: 768px) {
     .ml-content-inner {
-        padding: 16px;
+        padding: 12px;
+    }
+
+    .ml-content {
+        overflow-y: auto;
+    }
+
+    .ml-backdrop {
+        display: block;
+        position: fixed;
+        inset: 64px 0 0 0;
+        background: rgba(15, 23, 42, 0.4);
+        z-index: 150;
     }
 }

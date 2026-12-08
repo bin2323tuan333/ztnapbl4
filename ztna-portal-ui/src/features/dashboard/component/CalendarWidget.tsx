@@ -1,4 +1,3 @@
-// src/features/dashboard/component/CalendarWidget.tsx
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { format, isSameMonth, isSameDay } from 'date-fns';
 
@@ -61,7 +60,6 @@ export const CalendarWidget = ({
                         textColor = '#ef4444';
                         fontWeight = 600;
                     }
-                    // Đã xóa hoàn toàn nhánh isTodayDate ở đây
 
                     return (
                         <div

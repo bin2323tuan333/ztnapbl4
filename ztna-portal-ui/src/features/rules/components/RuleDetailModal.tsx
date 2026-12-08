@@ -1,7 +1,9 @@
-import { useState, useEffect } from 'react';
-import { X, Edit, User, AppWindow, Info } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { X, Edit, User, AppWindow, Info, Pencil } from 'lucide-react';
 import { ruleApi, type RuleDetail, type UserInfo, type ResourceInfo } from '../api/ruleApi';
 import { EditRuleAssignmentModal } from './EditRuleAssignmentModal';
+import { EditRuleModal } from './EditRuleModal';
+import { describeContext } from '../utils/ruleContext';
 
 interface Props {
     isOpen: boolean;
@@ -15,10 +17,11 @@ export const RuleDetailModal = ({ isOpen, onClose, ruleId, onRefresh }: Props) =
     const [isLoading, setIsLoading] = useState(false);
 
     const [editType, setEditType] = useState<'user' | 'resource' | null>(null);
+    const [editingInfo, setEditingInfo] = useState(false);
     const [allUsers, setAllUsers] = useState<UserInfo[]>([]);
     const [allResources, setAllResources] = useState<ResourceInfo[]>([]);
 
-    const loadData = async () => {
+    const loadData = useCallback(async () => {
         if (!isOpen || !ruleId) return;
         setIsLoading(true);
         try {
@@ -27,14 +30,14 @@ export const RuleDetailModal = ({ isOpen, onClose, ruleId, onRefresh }: Props) =
             const [users, res] = await Promise.all([ruleApi.getAllUsers(), ruleApi.getAllResources()]);
             setAllUsers(users);
             setAllResources(res);
-        } catch (err) {
-            console.error(err);
+        } catch {
+            setDetail(null);
         } finally {
             setIsLoading(false);
         }
-    };
+    }, [isOpen, ruleId]);
 
-    useEffect(() => { loadData(); }, [isOpen, ruleId]);
+    useEffect(() => { loadData(); }, [loadData]);
 
     if (!isOpen) return null;
 
@@ -62,26 +65,38 @@ export const RuleDetailModal = ({ isOpen, onClose, ruleId, onRefresh }: Props) =
                             </span>
                         </div>
                     </div>
-                    <button className="modal-close-btn" onClick={onClose}><X size={20} /></button>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        {detail && (
+                            <button className="icon-btn" onClick={() => setEditingInfo(true)} style={{ color: '#3b82f6' }} title="Sửa thông tin Rule">
+                                <Pencil size={18} />
+                            </button>
+                        )}
+                        <button className="modal-close-btn" onClick={onClose}><X size={20} /></button>
+                    </div>
                 </div>
 
                 {detail && (
                     <div style={{ padding: '24px' }}>
-                        {/* KHỐI 1: THÔNG TIN CƠ BẢN */}
-                        <div style={{ background: '#f8fafc', padding: '16px', borderRadius: '8px', border: '1px solid #e2e8f0', marginBottom: '24px', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                        <div className="rule-info-box">
                             <div>
                                 <span style={{ fontSize: '13px', color: '#64748b' }}>Mô tả: </span>
                                 <span style={{ fontSize: '14px', fontWeight: 500 }}>{detail.description || 'Không có'}</span>
+                            </div>
+                            <div>
+                                <span style={{ fontSize: '13px', color: '#64748b' }}>Hết hạn: </span>
+                                <span style={{ fontSize: '14px' }}>{detail.expiresAt ? new Date(detail.expiresAt).toLocaleString('vi-VN') : 'Vô thời hạn'}</span>
+                            </div>
+                            <div>
+                                <span style={{ fontSize: '13px', color: '#64748b' }}>Điều kiện: </span>
+                                <span style={{ fontSize: '14px' }}>{describeContext(detail) || 'Mọi lúc, mọi địa chỉ'}</span>
                             </div>
                             <div style={{ fontSize: '13px', color: '#64748b' }}>
                                 Ngày tạo: {new Date(detail.createdAt).toLocaleString('vi-VN')}
                             </div>
                         </div>
 
-                        {/* KHỐI 2 & 3: 2 CỘT USER VÀ RESOURCE */}
-                        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '24px' }}>
+                        <div className="rule-assign-grid">
 
-                            {/* Cột User */}
                             <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                                 <div style={{ padding: '12px 16px', background: '#f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, color: '#334155' }}>
@@ -101,7 +116,6 @@ export const RuleDetailModal = ({ isOpen, onClose, ruleId, onRefresh }: Props) =
                                 </div>
                             </div>
 
-                            {/* Cột Resource */}
                             <div style={{ border: '1px solid #e2e8f0', borderRadius: '8px', overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                                 <div style={{ padding: '12px 16px', background: '#f1f5f9', display: 'flex', justifyContent: 'space-between', alignItems: 'center', borderBottom: '1px solid #e2e8f0' }}>
                                     <div style={{ display: 'flex', alignItems: 'center', gap: '8px', fontWeight: 600, color: '#334155' }}>
@@ -125,7 +139,14 @@ export const RuleDetailModal = ({ isOpen, onClose, ruleId, onRefresh }: Props) =
                 )}
             </div>
 
-            {/* MODAL CON ĐỂ CHỈNH SỬA (DẠNG 2 CỘT TRANSFER) */}
+            {editingInfo && (
+                <EditRuleModal
+                    rule={detail}
+                    onClose={() => setEditingInfo(false)}
+                    onSaved={async () => { await loadData(); onRefresh(); }}
+                />
+            )}
+
             {editType && detail && (
                 <EditRuleAssignmentModal
                     isOpen={!!editType}
