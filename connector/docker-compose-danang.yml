@@ -3,8 +3,12 @@ services:
     image: connector-1.0
     container_name: danang-connector
     environment:
-      SERVER_URL: "ws://host.docker.internal:8443/connector"
+      SERVER_URL: "wss://host.docker.internal:8443/connector"
+      # Chép certs/server.crt từ máy Server vào thư mục connector/ trước khi chạy
+      SERVER_CERT: /app/server.crt
       CONNECTOR_TOKEN: danang-connector-token
+    volumes:
+      - ./server.crt:/app/server.crt:ro
     restart: unless-stopped
     networks:
       danang-network:

@@ -1,61 +1,50 @@
-
 package org.example.tunnel;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.Channel;
-import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
-import io.netty.handler.codec.http.*;
+import io.netty.handler.codec.http.HttpResponseStatus;
 import io.netty.handler.codec.http.websocketx.*;
-import io.netty.util.CharsetUtil;
+import io.netty.handler.timeout.IdleState;
+import io.netty.handler.timeout.IdleStateEvent;
 import org.example.Factory;
-import org.example.cache.ClientOpenRegistry;
 import org.example.cache.PendingHttpRequest;
-import org.example.cache.StreamRegistry;
-import org.example.launcher.MysqlLauncher;
-import org.example.launcher.SshLauncher;
-import org.example.launcher.WebLauncher;
+import org.example.http.HttpResponses;
+import org.example.launcher.AppLauncher;
 import org.example.listener.LocalHandler;
 import org.example.listener.LocalServer;
 import org.example.protocol.FrameType;
 import org.example.protocol.frames.*;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+import java.io.IOException;
+
+/** Xử lý frame server gửi về Agent: kết quả HTTP_ACCESS / RESOURCE_ACCESS, DATA, CLOSE. */
 public class TunnelHandler extends SimpleChannelInboundHandler<WebSocketFrame> {
-    private final StreamRegistry streamRegistry = Factory.streamRegistry;
-    private final PendingHttpRequest pendingHttpRequest = Factory.pendingHttpRequest;
-    private final ClientOpenRegistry clientOpenRegistry = Factory.clientOpenRegistry;
+    private static final Logger log = LoggerFactory.getLogger(TunnelHandler.class);
 
     @Override
     protected void channelRead0(ChannelHandlerContext ctx, WebSocketFrame frame) {
-        if (frame instanceof PingWebSocketFrame ping) {
-            ctx.writeAndFlush(
-                    new PongWebSocketFrame(ping.content().retain())
-            );
-            return;
-        }
-
-        if (!(frame instanceof BinaryWebSocketFrame bin)) {
-            return;
-        }
-
+        if (!(frame instanceof BinaryWebSocketFrame bin)) return;
         ByteBuf buf = bin.content();
-        if (!buf.isReadable()) {
-            return;
-        }
+        if (!buf.isReadable()) return;
 
         byte type = buf.getByte(buf.readerIndex());
+        byte[] data = ByteBufUtil.getBytes(buf);
         try {
             switch (type) {
-                case FrameType.RESOURCE_RESPONSE -> handleResourceRes(buf);
-                case FrameType.HTTP_RESPONSE -> handleHttpRes(buf);
-                case FrameType.DATA -> handleData(buf);
-                case FrameType.CLOSE -> handleClose(buf);
-                default -> System.err.println("[Tunnel] Frame type lạ: 0x" + String.format("%02X", type));
+                case FrameType.RESOURCE_RESPONSE -> handleResourceRes(data);
+                case FrameType.HTTP_RESPONSE -> handleHttpRes(data);
+                case FrameType.DATA -> handleData(data);
+                case FrameType.CLOSE -> handleClose(data);
+                default -> log.warn("Frame không hỗ trợ: {}", FrameType.getName(type));
             }
         } catch (Exception e) {
-            e.printStackTrace();
+            log.error("Lỗi xử lý frame {}", FrameType.getName(type), e);
         }
     }
 
@@ -65,143 +54,103 @@ public class TunnelHandler extends SimpleChannelInboundHandler<WebSocketFrame> {
             Factory.tunnelClient.onHandshakeComplete(ctx.channel());
             return;
         }
+        if (evt instanceof IdleStateEvent idle) {
+            if (idle.state() == IdleState.WRITER_IDLE) {
+                ctx.writeAndFlush(new PingWebSocketFrame());
+            } else if (idle.state() == IdleState.READER_IDLE) {
+                log.warn("Server không phản hồi, đóng tunnel");
+                ctx.close();
+            }
+            return;
+        }
         super.userEventTriggered(ctx, evt);
     }
 
-    private void handleResourceRes(ByteBuf buf) {
+    private void handleResourceRes(byte[] data) {
         ResourceResFrame resFrame = new ResourceResFrame();
-        byte[] data = new byte[buf.readableBytes()];
-        buf.readBytes(data);
         resFrame.decode(data);
         String reqId = resFrame.getRequestId();
-        Channel localChannel = clientOpenRegistry.get(reqId);
+        Channel localChannel = Factory.clientOpenRegistry.remove(reqId);
+        if (localChannel == null || !localChannel.isActive()) return;
 
-        if (localChannel == null || !localChannel.isActive()) {
-            System.err.println("[Tunnel] Không tìm thấy Channel của client cho reqId=" + reqId);
-            clientOpenRegistry.remove(reqId);
+        LocalHandler localHandler = localChannel.pipeline().get(LocalHandler.class);
+        if (localHandler == null) {
+            localChannel.close();
             return;
         }
-
         if (resFrame.isOk()) {
-            LocalHandler localHandler = localChannel.pipeline().get(LocalHandler.class);
-            if (localHandler != null) {
-                localHandler.onAccessSuccess(resFrame.getStreamId());
-            } else {
-                System.err.println("[Tunnel] Không tìm thấy LocalHandler trong pipeline!");
-            }
+            String streamId = resFrame.getStreamId();
+            localChannel.eventLoop().execute(() -> localHandler.onAccessSuccess(streamId));
         } else {
-            System.err.println("[Tunnel] Gateway từ chối cấp stream: " + resFrame.getReason());
-            clientOpenRegistry.remove(reqId);
-            // Báo lý do cho người dùng (trang lỗi nếu là trình duyệt) rồi mới đóng
-            LocalHandler localHandler = localChannel.pipeline().get(LocalHandler.class);
-            if (localHandler != null) {
-                // Chạy trên event loop của kênh local (nơi LocalHandler đệm dữ liệu) để tránh tranh chấp luồng
-                String reason = resFrame.getReason();
-                localChannel.eventLoop().execute(() -> localHandler.onAccessDenied(reason));
-            } else {
-                localChannel.close();
-            }
+            String reason = resFrame.getReason();
+            localChannel.eventLoop().execute(() -> localHandler.onAccessDenied(reason));
         }
     }
 
-    private void handleHttpRes(ByteBuf buf) {
+    private void handleHttpRes(byte[] data) {
         HttpResFrame resFrame = new HttpResFrame();
-        byte[] data = new byte[buf.readableBytes()];
-        buf.readBytes(data);
         resFrame.decode(data);
-        String reqId = resFrame.getRequestId();
-        Channel channelHttp = pendingHttpRequest.getChannel(reqId);
-        String resourceId = pendingHttpRequest.getResource(reqId);
-        System.out.println("[Tunnel] DEBUG - resourceId lấy từ Cache: " + resourceId);
+        PendingHttpRequest.Entry entry = Factory.pendingHttpRequest.remove(resFrame.getRequestId());
+        if (entry == null || !entry.channel().isActive()) return;
 
-        if (channelHttp == null || !channelHttp.isActive()) {
-            pendingHttpRequest.remove(reqId);
+        if (!resFrame.isOk()) {
+            HttpResponseStatus status = switch (resFrame.getStatus()) {
+                case HttpResFrame.STATUS_AUTH_FAILED -> HttpResponseStatus.UNAUTHORIZED;
+                case HttpResFrame.STATUS_FORBIDDEN -> HttpResponseStatus.FORBIDDEN;
+                default -> HttpResponseStatus.INTERNAL_SERVER_ERROR;
+            };
+            HttpResponses.error(entry.channel(), status, resFrame.getReason());
             return;
         }
 
-        HttpResponseStatus status;
-        String jsonBody;
+        LocalServer server = new LocalServer(entry.resourceId(), resFrame.getStreamId());
+        int port = server.start();
+        if (port == 0) {
+            HttpResponses.error(entry.channel(), HttpResponseStatus.INTERNAL_SERVER_ERROR, "Không mở được cổng local");
+            return;
+        }
 
-        if (resFrame.isOk()) {
-            // Vé truy cập Server gửi về trong trường streamId của HTTP_RESPONSE
-            LocalServer server = new LocalServer(resourceId, resFrame.getStreamId());
-            int port = server.start();
-
-            String type = pendingHttpRequest.getTypes(reqId);
-
+        AppLauncher launcher = AppLauncher.forType(entry.type());
+        if (launcher != null) {
             try {
-                if (type != null) {
-                    switch (type) {
-                        case "web" -> new WebLauncher().launch(port);
-                        case "mysql" -> new MysqlLauncher().launch(port);
-                        case "ssh" -> new SshLauncher().launch(port);
-                    }
-                }
+                launcher.launch(port);
             } catch (Exception e) {
-                System.out.println(
-                        "Lỗi mở app: " + e.getMessage()
-                );
+                log.warn("Không tự mở được ứng dụng ({}), hãy kết nối thủ công tới 127.0.0.1:{}", e.getMessage(), port);
             }
-            status = HttpResponseStatus.OK;
-            jsonBody = "{\"status\":\"success\",\"port\":" + port + "}";
-        } else {
-            if (resFrame.getStatus() == HttpResFrame.STATUS_AUTH_FAILED) {
-                status = HttpResponseStatus.UNAUTHORIZED;
-            } else if (resFrame.getStatus() == HttpResFrame.STATUS_FORBIDDEN) {
-                status = HttpResponseStatus.FORBIDDEN;   // đã đăng nhập nhưng không có rule cho phép
-            } else {
-                status = HttpResponseStatus.INTERNAL_SERVER_ERROR;
-            }
-            jsonBody = "{\"error\":\"" + resFrame.getReason() + "\"}";
         }
-        FullHttpResponse response = new DefaultFullHttpResponse(
-                HttpVersion.HTTP_1_1,
-                status,
-                Unpooled.copiedBuffer(jsonBody, CharsetUtil.UTF_8)
-        );
-        response.headers().set(HttpHeaderNames.CONTENT_TYPE, "application/json; charset=UTF-8");
-        response.headers().set(HttpHeaderNames.ACCESS_CONTROL_ALLOW_ORIGIN, "*");
-        response.headers().set(HttpHeaderNames.ACCESS_CONTROL_ALLOW_HEADERS, "Authorization, Content-Type");
-        channelHttp.writeAndFlush(response).addListener(ChannelFutureListener.CLOSE);
-        pendingHttpRequest.remove(reqId);
+        HttpResponses.success(entry.channel(), port);
     }
 
-    private void handleData(ByteBuf buf) {
+    private void handleData(byte[] data) {
         DataFrame dataFrame = new DataFrame();
-        byte[] data = new byte[buf.readableBytes()];
-        buf.readBytes(data);
         dataFrame.decode(data);
-        Channel channel = streamRegistry.get(dataFrame.getStreamId());
+        Channel channel = Factory.streamRegistry.get(dataFrame.getStreamId());
         if (channel != null && channel.isActive()) {
-            System.out.println("[Tunnel] [Server -> Agent] " + dataFrame.getData().length + " bytes");
-            channel.writeAndFlush(Unpooled.copiedBuffer(
-                    dataFrame.getData()
-            ));
+            channel.writeAndFlush(Unpooled.wrappedBuffer(dataFrame.getData()));
         } else {
-            System.err.println("[Tunnel] Không tìm thấy Channel cho streamId=" + dataFrame.getStreamId());
+            Factory.tunnelClient.sendStreamClose(dataFrame.getStreamId());
         }
     }
 
-    private void handleClose(ByteBuf buf) {
+    private void handleClose(byte[] data) {
         CloseFrame closeFrame = new CloseFrame();
-        byte[] data = new byte[buf.readableBytes()];
-        buf.readBytes(data);
         closeFrame.decode(data);
-        Channel channel = streamRegistry.remove(closeFrame.getStreamId());
-        if (channel != null) {
-            channel.close();
-        }
+        Channel channel = Factory.streamRegistry.remove(closeFrame.getStreamId());
+        if (channel != null) channel.close();
     }
 
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
-        System.err.println("[TunnelHandler] Lỗi: " + cause.getMessage());
+        Throwable root = cause;
+        while (root.getCause() != null) root = root.getCause();
+        if (!(cause instanceof IOException) || root != cause) {
+            log.error("Lỗi tunnel: {}", root.getMessage());
+        }
         ctx.close();
     }
 
     @Override
     public void channelInactive(ChannelHandlerContext ctx) throws Exception {
-        System.out.println("[TunnelHandler] Mất kết nối với Server.");
         Factory.tunnelClient.onDisconnected(ctx.channel());
         super.channelInactive(ctx);
     }

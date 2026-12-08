@@ -64,7 +64,6 @@ public class ConnectFrame extends Frame {
 
         ByteBuffer bb = ByteBuffer.wrap(data);
 
-        // streamId
         int idLen = bb.get() & 0xFF;
         if (idLen == 0 || idLen > bb.remaining()) {
             throw new IllegalArgumentException("streamIdLen không hợp lệ: " + idLen);
@@ -73,7 +72,6 @@ public class ConnectFrame extends Frame {
         bb.get(idBytes);
         this.streamId = new String(idBytes, StandardCharsets.UTF_8);
 
-        // appId
         if (bb.remaining() < 1) {
             throw new IllegalArgumentException("Thiếu appIdLen");
         }

@@ -23,7 +23,6 @@ public class HttpResFrame extends Frame {
         super(FrameType.HTTP_RESPONSE);
     }
 
-    // Sửa lại constructor để nhận requestId
     public HttpResFrame(String requestId, String streamId, byte status, String reason) {
         super(FrameType.HTTP_RESPONSE);
         this.requestId = (requestId == null ? "" : requestId);
@@ -46,7 +45,7 @@ public class HttpResFrame extends Frame {
         byte[] idBytes     = streamId.getBytes(StandardCharsets.UTF_8);
         byte[] reasonBytes = reason.getBytes(StandardCharsets.UTF_8);
 
-        // Format mới: [4B reqIdLen][reqId][4B idLen][id][1B status][4B reasonLen][reason]
+        // Định dạng: [4B reqIdLen][reqId][4B idLen][id][1B status][4B reasonLen][reason]
         int totalLen = 4 + reqIdBytes.length + 4 + idBytes.length + 1 + 4 + reasonBytes.length;
         ByteBuffer bb = ByteBuffer.allocate(totalLen);
 
@@ -73,7 +72,6 @@ public class HttpResFrame extends Frame {
 
         ByteBuffer bb = ByteBuffer.wrap(payload);
 
-        // 1. Đọc requestId
         int reqIdLen = bb.getInt();
         if (reqIdLen < 0 || reqIdLen > bb.remaining()) {
             throw new IllegalArgumentException("reqIdLen không hợp lệ: " + reqIdLen);
@@ -82,7 +80,6 @@ public class HttpResFrame extends Frame {
         bb.get(reqIdBytes);
         this.requestId = new String(reqIdBytes, StandardCharsets.UTF_8);
 
-        // 2. Đọc streamId
         int idLen = bb.getInt();
         if (idLen < 0 || idLen > bb.remaining()) {
             throw new IllegalArgumentException("idLen không hợp lệ: " + idLen);
@@ -91,10 +88,8 @@ public class HttpResFrame extends Frame {
         bb.get(idBytes);
         this.streamId = new String(idBytes, StandardCharsets.UTF_8);
 
-        // 3. Đọc status
         this.status = bb.get();
 
-        // 4. Đọc reason
         int reasonLen = bb.getInt();
         if (reasonLen < 0 || reasonLen > bb.remaining()) {
             throw new IllegalArgumentException("reasonLen không hợp lệ: " + reasonLen);
