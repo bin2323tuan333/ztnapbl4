@@ -42,6 +42,8 @@ public class ConnectorClient {
     private final EventLoopGroup group = new NioEventLoopGroup();
     private final AtomicBoolean stopped = new AtomicBoolean(false);
     private volatile Channel currentChannel;
+    /** Server đã gửi bảng định tuyến trong kết nối hiện tại, tức là đã chấp nhận token. */
+    private volatile boolean registered;
 
     public Channel getCurrentChannel() {
         return currentChannel;
@@ -51,8 +53,13 @@ public class ConnectorClient {
         int delay = 1;
         while (!stopped.get()) {
             try {
+                registered = false;
                 connectOnce();
-                delay = 1;
+                if (registered) {
+                    delay = 1;
+                } else {
+                    log.warn("Server đóng kết nối khi chưa nhận connector: CONNECTOR_TOKEN sai hoặc connector đang tắt trên trang Connectors.");
+                }
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
                 break;
@@ -111,6 +118,13 @@ public class ConnectorClient {
         } finally {
             currentChannel = null;
             log.info("Mất kết nối tới {}", config.getServerUrl());
+        }
+    }
+
+    void markRegistered() {
+        if (!registered) {
+            registered = true;
+            log.info("Server đã chấp nhận connector");
         }
     }
 

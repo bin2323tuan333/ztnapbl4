@@ -95,6 +95,7 @@ public class ConnectorHandler extends SimpleChannelInboundHandler<WebSocketFrame
     private void handleRoutingRes(byte[] data) {
         RoutingResFrame resFrame = new RoutingResFrame();
         resFrame.decode(data);
+        ConnectorClient.getInstance().markRegistered();
         List<App> apps = resFrame.getApps();
         if (apps == null) return;
 

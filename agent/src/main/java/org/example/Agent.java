@@ -8,6 +8,7 @@ public class Agent {
     private static final Logger log = LoggerFactory.getLogger(Agent.class);
 
     public static void main(String[] args) throws Exception {
+        hintConsoleEncoding();
         AgentConfig config;
         try {
             config = AgentConfig.load(args);
@@ -26,5 +27,14 @@ public class Agent {
         httpServer.start();
 
         Thread.currentThread().join();
+    }
+
+    /** Console Windows chưa ở UTF-8 thì log tiếng Việt thành dấu "?": nhắc bằng chữ không dấu. */
+    private static void hintConsoleEncoding() {
+        String enc = System.getProperty("stdout.encoding", System.getProperty("sun.stdout.encoding"));
+        if (System.console() != null && enc != null && !enc.toUpperCase().contains("UTF")
+                && System.getProperty("os.name", "").startsWith("Windows")) {
+            System.err.println("[Goi y] Chay lenh 'chcp 65001' truoc khi chay java de log tieng Viet hien dung dau.");
+        }
     }
 }
