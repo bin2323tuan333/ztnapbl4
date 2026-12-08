@@ -39,3 +39,7 @@ bin/
 
 # ============ Node (nếu có) ============
 node_modules/
+# ============ Chứng chỉ TLS (server tự sinh) ============
+certs/
+server.crt
+server.key

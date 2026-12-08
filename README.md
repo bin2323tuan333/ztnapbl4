@@ -151,25 +151,40 @@ ztnapbl4/
 
 | Thành phần | Cổng | Ghi chú |
 |---|---|---|
-| ZTNA Server – REST API | 443 (HTTP thường) | Giao diện web gọi `http://<hostname>:443` |
-| ZTNA Server – WS cho Connector | 8443, đường dẫn `/connector` | |
-| ZTNA Server – WS cho Agent | 9443, đường dẫn `/app` | |
+| ZTNA Server – REST API | 443 (HTTPS) | Giao diện web gọi `https://<hostname>:443` |
+| ZTNA Server – WSS cho Connector | 8443, đường dẫn `/connector` | |
+| ZTNA Server – WSS cho Agent | 9443, đường dẫn `/app` | |
 | Giao diện web | 3000 | `npm run dev` hoặc container `web` |
 | Agent – HTTP nội bộ | 127.0.0.1:9999 | Portal gọi `/open?appId=&type=` để mở ứng dụng |
 
-Server đọc cấu hình từ biến môi trường, mỗi biến có giá trị mặc định cho máy dev (xem `.env.example`):
+Server đọc cấu hình từ biến môi trường, mỗi biến có giá trị mặc định cho máy dev (danh sách đủ: `.env.example`):
 
 | Biến | Mặc định | Ý nghĩa |
 |---|---|---|
 | `DB_HOST`, `DB_PORT`, `DB_NAME` | `localhost`, `3306`, `ztna_db` | MySQL. Database tự tạo nếu chưa có |
 | `DB_USERNAME`, `DB_PASSWORD` | `root`, giá trị trong `application.yaml` | XAMPP mặc định: `DB_PASSWORD` để trống |
 | `JWT_SECRET` | (trống) | Khoá ký JWT, ≥ 32 ký tự. Trống thì server tự sinh ngẫu nhiên mỗi lần khởi động |
-| `SERVER_PORT` | `443` | Cổng REST API |
+| `TLS_ENABLED` | `true` | `false` thì REST chạy HTTP, Agent/Connector dùng `ws://` |
+| `TLS_CERT_FILE`, `TLS_KEY_FILE` | `certs/server.crt`, `certs/server.key` | Chưa có thì server tự tạo chứng chỉ tự ký |
+| `TLS_HOSTNAMES` | (trống) | IP/tên miền thêm vào chứng chỉ tự tạo (Docker: IP LAN máy Server) |
+| `SERVER_PORT`, `CONNECTOR_PORT`, `AGENT_PORT` | `443`, `8443`, `9443` | Cổng |
+| `CORS_ORIGINS` | `http://*:3000,https://*:3000` | Origin giao diện được gọi API |
+| `ZTNA_TIMEZONE` | `Asia/Ho_Chi_Minh` | Múi giờ cho khung giờ truy cập của rule |
 
-Agent: địa chỉ Server lấy theo thứ tự tham số dòng lệnh → biến `SERVER_URL` → `ws://localhost:9443/app`.
-Connector: biến `SERVER_URL` (vd `ws://<IP-Server>:8443/connector`) và `CONNECTOR_TOKEN` (Connection String của connector, xem trên trang Connectors).
+Agent: `java -jar agent.jar [SERVER_URL] [SERVER_CERT]`, hoặc biến `SERVER_URL` (mặc định `wss://localhost:9443/app`), `SERVER_CERT` (mặc định `certs/server.crt` nếu có).
+Connector: biến `SERVER_URL` (vd `wss://<IP-Server>:8443/connector`), `CONNECTOR_TOKEN` (Connection String trên trang Connectors), `SERVER_CERT`.
+`TLS_INSECURE=true` bỏ kiểm chứng chỉ (chỉ để thử, không dùng khi demo).
 
 Tài khoản và connector mẫu được tạo lần chạy đầu trong `ztna-server/src/main/java/com/example/ztna_server/config/DataInit.java`.
+
+### Chứng chỉ TLS
+
+Lần chạy đầu, server tạo `certs/server.crt` và `certs/server.key` (tự ký, chứa localhost, tên máy, mọi IP của máy và `TLS_HOSTNAMES`) trong thư mục chạy (Eclipse: `ztna-server/`; Docker: `./certs` ở thư mục gốc).
+
+- **Agent và Connector**: chép `server.crt` sang máy đó, đặt `SERVER_CERT=<đường dẫn>`. Agent/Connector chỉ tin đúng chứng chỉ này (ghim chứng chỉ).
+- **Trình duyệt**: mở `https://<IP-Server>:443` một lần, chọn "Nâng cao → Tiếp tục" để chấp nhận chứng chỉ, sau đó giao diện ở cổng 3000 mới gọi được API.
+- Xoá thư mục `certs/` thì server tạo chứng chỉ mới, phải chép lại cho Agent/Connector.
+- Console Windows hiện tiếng Việt bị lỗi font: chạy `chcp 65001` trước khi chạy `java -jar`.
 
 ## 8. Chạy demo từng bước (LAN)
 
@@ -178,11 +193,11 @@ Mô hình: 1 máy Server (MySQL + Server + giao diện web), các máy khác ch�
 ### Cách A – Máy Server chạy bằng Docker
 
 ```bash
-copy .env.example .env      # sửa DB_PASSWORD và JWT_SECRET
+copy .env.example .env      # sửa DB_PASSWORD, JWT_SECRET, TLS_HOSTNAMES=<IP-Server>
 docker compose up -d --build
 ```
 
-Mở `http://<IP-Server>:3000`. Dữ liệu MySQL nằm trong volume `ztna_mysql`.
+Mở `https://<IP-Server>:443` để chấp nhận chứng chỉ, rồi mở `http://<IP-Server>:3000`. Chứng chỉ nằm ở `./certs`, dữ liệu MySQL trong volume `ztna_mysql`.
 
 ### Cách B – Chạy tay (Eclipse + XAMPP + VS Code)
 
@@ -190,59 +205,74 @@ Mở `http://<IP-Server>:3000`. Dữ liệu MySQL nằm trong volume `ztna_mysql
 2. Eclipse: Import → Existing Maven Projects → chọn thư mục gốc. Chạy `ZtnaServerApplication` (Run As → Java Application).
    Nếu MySQL của XAMPP không có mật khẩu: Run Configurations → Environment → thêm `DB_PASSWORD` với giá trị rỗng
    (hoặc tab Arguments, ô Program arguments: `--spring.datasource.password=`).
-3. Giao diện: `cd ztna-portal-ui && npm ci && npm run dev`, mở `http://<IP-Server>:3000`.
+3. Giao diện: `cd ztna-portal-ui && npm ci && npm run dev`. Mở `https://<IP-Server>:443` để chấp nhận chứng chỉ, rồi mở `http://<IP-Server>:3000`.
+
+Không muốn dùng TLS (chỉ khi thử trên 1 máy): đặt `TLS_ENABLED=false` cho server, `VITE_API_URL=http://<IP-Server>:443` cho giao diện, Agent/Connector dùng `ws://`.
 
 ### Máy chạy Connector (mạng nội bộ)
 
 1. Trên giao diện admin, tạo connector (hoặc dùng connector mẫu), lấy Connection String.
 2. Tạo các ứng dụng (Resource) trỏ tới `host:port` mà **máy connector** truy cập được.
-3. Chạy:
+3. Chép `certs/server.crt` từ máy Server sang máy connector.
+4. Chạy:
 
 ```bash
 ./ztna-server/mvnw -f pom.xml -DskipTests package
-set SERVER_URL=ws://<IP-Server>:8443/connector
+set SERVER_URL=wss://<IP-Server>:8443/connector
 set CONNECTOR_TOKEN=<Connection String>
+set SERVER_CERT=server.crt
 java -jar connector/target/connector-1.0-SNAPSHOT.jar
 ```
 
-Docker: xem `connector/Dockerfile` và các file `connector/docker-compose-*.yml` (sửa `SERVER_URL`, `CONNECTOR_TOKEN` cho đúng).
+Connector tự kết nối lại khi mất mạng hoặc server khởi động lại. Trang Connectors hiện cột "Kết nối" Online/Offline.
+
+Docker: xem `connector/Dockerfile` và các file `connector/docker-compose-*.yml` (sửa `SERVER_URL`, `CONNECTOR_TOKEN`, chép `server.crt` vào thư mục `connector/`).
 
 ### Máy người dùng (Agent)
 
 ```bash
-java -jar agent/target/agent-1.0-SNAPSHOT.jar ws://<IP-Server>:9443/app
+java -jar agent/target/agent-1.0-SNAPSHOT.jar wss://<IP-Server>:9443/app server.crt
 ```
 
-Mở `http://<IP-Server>:3000`, đăng nhập bằng tài khoản người dùng, bấm mở ứng dụng. Agent mở một cổng local ngẫu nhiên và chạy trình mở ứng dụng tương ứng (Chrome cho web).
+Mở `http://<IP-Server>:3000`, đăng nhập bằng tài khoản người dùng, bấm mở ứng dụng. Agent mở một cổng local ngẫu nhiên và chạy trình mở ứng dụng tương ứng (trình duyệt cho web, terminal cho SSH/MySQL). Cổng local tự đóng sau `AGENT_LOCAL_IDLE_MINUTES` phút không dùng hoặc khi mất kết nối tới server.
 
 ### Kịch bản kiểm tra quyền khi demo
 
 1. Người dùng chưa có rule: mở ứng dụng bị từ chối (403), log truy cập ghi DENY.
-2. Admin tạo rule cho người dùng: mở được, log ghi ALLOW, phiên hiện ở dashboard.
-3. Trong lúc đang dùng, admin tắt rule hoặc khoá người dùng: phiên bị cắt ngay, token cũ không gọi được API nữa.
-4. Admin tắt connector: kết nối của connector bị ngắt, connector không đăng ký lại được cho tới khi bật lại.
+2. Admin tạo rule cho người dùng: mở được, log ghi ALLOW, phiên hiện ở trang "Phiên đang hoạt động".
+3. Rule có khung giờ (vd 08:00–17:00) hoặc dải IP (vd `192.168.1.0/24`): ngoài giờ hoặc ngoài dải thì bị từ chối.
+4. Trong lúc đang dùng, admin tắt rule, khoá người dùng hoặc bấm "Ngắt" trên trang Phiên: phiên bị cắt ngay, token cũ không gọi được API nữa.
+5. Admin tắt connector: kết nối của connector bị ngắt, connector không đăng ký lại được cho tới khi bật lại.
+6. Đăng nhập sai 5 lần liên tiếp: tài khoản bị tạm chặn (429).
 
-Lưu ý: Agent và Server phải cùng phiên bản (giao thức frame đã thay đổi).
+Lưu ý: Agent, Connector và Server phải cùng phiên bản (giao thức frame đã thay đổi).
 
-## 9. Build
+## 9. Build và kiểm thử
 
 ```bash
-./ztna-server/mvnw -f pom.xml -DskipTests package     # server, connector, agent (máy không có mvn)
+./ztna-server/mvnw -f pom.xml package                 # build + chạy test (H2, không cần MySQL)
+./ztna-server/mvnw -f pom.xml -DskipTests package     # chỉ build
 cd ztna-portal-ui && npm run build                   # giao diện
 ```
 
 Jar tạo ra: `ztna-server/target/ztna-server-0.0.1-SNAPSHOT.jar`, `connector/target/connector-1.0-SNAPSHOT.jar`, `agent/target/agent-1.0-SNAPSHOT.jar` (đều chạy bằng `java -jar`).
 
+Kiểm thử đầu-cuối trên hệ thống đang chạy (Server + Connector + Agent + `node kiem-thu/web-gia.js` trên máy connector):
+
+```bash
+set NODE_EXTRA_CA_CERTS=ztna-server\certs\server.crt
+node kiem-thu/kiem-tong-hop.js
+```
+
+Các script khác trong `kiem-thu/` và cách dùng: xem `HUONG-DAN-PUSH-VA-TEST.md`.
+
 ## 10. Phạm vi và giới hạn
 
-Đây là hệ thống mô phỏng phục vụ mục đích học tập và nghiên cứu.
+Đây là hệ thống mô phỏng phục vụ mục đích học tập và nghiên cứu. Đã có: TLS/WSS với chứng chỉ ghim, xác thực Connector bằng token, giới hạn kích thước frame, timeout và dọn pending request/session, tự kết nối lại, chặn đăng nhập sai nhiều lần, chính sách theo giờ và dải IP.
 
-Trước khi triển khai thực tế cần tiếp tục hoàn thiện:
+Trước khi triển khai thực tế cần thêm:
 
-- TLS/WSS cho các kết nối.
-- Quản lý secret và credential an toàn.
-- Xác thực Connector.
-- Giới hạn kích thước frame và payload.
-- Timeout và cleanup pending request/session.
-- Xử lý reconnect khi Agent hoặc Connector mất kết nối.
-- Kiểm thử các trường hợp lỗi và truy cập trái phép.
+- Chứng chỉ do CA cấp thay cho chứng chỉ tự ký.
+- Quản lý secret (mật khẩu DB, JWT secret, token connector) bằng kho bí mật thay cho biến môi trường.
+- Kiểm tra tình trạng thiết bị (device posture) trước khi cấp quyền.
+- Chạy nhiều Server (hiện trạng thái phiên nằm trong bộ nhớ một Server).

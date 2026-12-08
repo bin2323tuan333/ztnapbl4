@@ -2,9 +2,10 @@
 // N6 (khoá user có hiệu lực ngay). Cần Server đang chạy; Agent chạy thì kiểm thêm phần Agent.
 // Dùng: node kiem-thu/kiem-token.js
 //   Mật khẩu admin và user (xem DataInit.java) được hỏi khi chạy, hoặc đặt sẵn biến ADMIN_PASS, USER_PASS.
-//   Địa chỉ khác mặc định: đặt SERVER (vd http://192.168.1.10:443) và AGENT (mặc định http://127.0.0.1:9999).
+//   SERVER (mặc định https://localhost:443), AGENT (mặc định http://127.0.0.1:9999).
+//   Server dùng chứng chỉ tự ký: đặt NODE_EXTRA_CA_CERTS=<certs/server.crt của server>.
 // Lưu ý: script KHOÁ rồi MỞ KHOÁ lại tài khoản "user" (biến TEST_USER để đổi tài khoản).
-const SERVER = process.env.SERVER || 'http://localhost:443';
+const SERVER = (process.env.SERVER || 'https://localhost:443').replace(/\/+$/, '');
 const AGENT = process.env.AGENT || 'http://127.0.0.1:9999';
 const ADMIN = process.env.TEST_ADMIN || 'admin', USER = process.env.TEST_USER || 'user';
 const B = SERVER + '/api/v1';
@@ -19,6 +20,7 @@ async function call(method, path, { token, cookie, body, base = B } = {}) {
     try {
         const r = await fetch(base + path, { method, headers, body: body && JSON.stringify(body) });
         const text = await r.text(); let json = null; try { json = JSON.parse(text); } catch { }
+        if (json && typeof json === 'object' && 'data' in json) json = json.data;
         const sc = r.headers.getSetCookie ? r.headers.getSetCookie() : [];
         const m = sc.map(c => c.match(/^refresh_token=([^;]*)/)).find(Boolean);
         return { code: r.status, json, text, refresh: m ? m[1] : undefined };
@@ -43,7 +45,7 @@ const login = async (u, p) => call('POST', '/auth/login', { body: { username: u,
     const me = await call('GET', '/users/me', { token: userTok });
     const userId = me.json?.id;
     const res = await call('GET', '/admin/resources', { token: adminTok });
-    const list = Array.isArray(res.json) ? res.json : (res.json?.content || res.json?.data || []);
+    const list = Array.isArray(res.json) ? res.json : (res.json?.content || []);
     const appId = list[0]?.id;
     const agentUp = (await call('GET', '/open', { base: AGENT })).code !== -1;
     if (!agentUp) console.log('  (Agent không chạy ở ' + AGENT + ': bỏ qua các bước kiểm qua Agent)');
