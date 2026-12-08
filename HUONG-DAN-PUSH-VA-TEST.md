@@ -204,6 +204,7 @@ Script hỏi mật khẩu user và admin (hoặc `$env:PASS`, `$env:ADMIN_PASS`)
 1. `node kiem-thu\mo-app.js user` → ghi lại số cổng ở dòng `ĐÃ MỞ qua cổng local <cổng>`.
 2. Terminal khác: `node kiem-thu\giu-phien.js <cổng> 120` → in `nhận phản hồi /lan-1`, `/lan-2`... mỗi giây.
 3. Admin mở **Nhật ký & Kiểm toán → Phiên đang hoạt động**: thấy phiên của `user` (tự làm mới 5 giây).
+   Mỗi dòng là một kết nối TCP. Mở ứng dụng web bằng trình duyệt thì phiên còn tới khi trình duyệt hoặc web nội bộ đóng kết nối rảnh (web-gia giữ 10 phút, trình duyệt Chrome/Edge thường giữ khoảng 5 phút); SSH/MySQL thì phiên còn suốt lúc đang dùng.
 4. Bấm **Ngắt** → trong khoảng 1 giây giu-phien in `>>> KẾT NỐI ĐÃ BỊ ĐÓNG <<<`.
 
 Lặp lại bước 1–2, mỗi lần thay bước 4 bằng **một** thao tác sau, lần nào cũng phải thấy kết nối bị đóng:
