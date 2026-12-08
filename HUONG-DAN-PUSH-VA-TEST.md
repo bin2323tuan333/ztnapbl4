@@ -276,10 +276,7 @@ Trên giao diện: **Đăng xuất** rồi bấm Back hoặc vào thẳng http:/
   ```
 - Danh sách biến đầy đủ: `.env.example`. Lưu ý PowerShell: `$env:DB_PASSWORD = ""` **xoá** biến chứ không đặt rỗng; muốn mật khẩu rỗng thì dùng tham số `--spring.datasource.password=`.
 
-#### 15. Giao diện trên điện thoại
-Mở http://<IP-Server>:3000 trên điện thoại (hoặc DevTools → chế độ thiết bị, rộng < 768px): sidebar ẩn, nút ☰ ở góc trái mở menu trượt, bấm ra ngoài thì đóng.
-
-#### 16. Docker cho máy Server (chỉ khi máy có Docker Desktop)
+#### 15. Docker cho máy Server (chỉ khi máy có Docker Desktop)
 **Chưa được kiểm** (máy sửa lỗi không có Docker).
 1. Tắt Server và MySQL XAMPP đang chạy (trùng cổng).
 2. `Copy-Item .env.example .env`, mở `.env`, đặt `DB_PASSWORD`, `JWT_SECRET` (≥ 32 ký tự), `TLS_HOSTNAMES=<IP LAN máy này>`.

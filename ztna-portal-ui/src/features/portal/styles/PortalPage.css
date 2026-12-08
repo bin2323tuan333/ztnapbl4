@@ -75,18 +75,3 @@
   gap: 24px;
   align-items: stretch;
 }
-
-/* Responsive cho màn hình nhỏ (Mobile) */
-@media (max-width: 640px) {
-  .portal-wrapper {
-    padding: 24px 16px;
-  }
-
-  .portal-grid {
-    grid-template-columns: 1fr; /* Trên mobile xếp dọc 1 cột */
-  }
-
-  .portal-empty-title {
-    font-size: 24px;
-  }
-}

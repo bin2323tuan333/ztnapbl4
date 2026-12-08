@@ -117,38 +117,3 @@
     background: #fee2e2;
     color: #991b1b;
 }
-
-.hd-menu-btn {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    width: 36px;
-    height: 36px;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: #374151;
-    cursor: pointer;
-}
-
-.hd-menu-btn:hover {
-    background: #f3f4f6;
-}
-
-@media (max-width: 768px) {
-    .hd-header {
-        padding: 0 12px;
-    }
-
-    .hd-username {
-        display: none;
-    }
-
-    .hd-menu-btn {
-        display: flex;
-    }
-
-    .hd-title {
-        font-size: 16px;
-    }
-}

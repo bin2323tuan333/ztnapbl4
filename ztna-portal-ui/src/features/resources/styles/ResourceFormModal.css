@@ -171,11 +171,3 @@
 .btn-black { background: #0f172a; border: 1px solid #0f172a; color: #fff; }
 .btn-black:hover:not(:disabled) { background: #1e293b; }
 .btn-outline:disabled, .btn-black:disabled { opacity: 0.6; cursor: not-allowed; }
-
-@media (max-width: 480px) {
-    .form-row { flex-direction: column; }
-    .type-grid { grid-template-columns: 1fr; }
-    .form-modal-content { max-height: 95vh; }
-    .form-body { padding: 16px; }
-    .modal-header { padding: 16px; }
-}

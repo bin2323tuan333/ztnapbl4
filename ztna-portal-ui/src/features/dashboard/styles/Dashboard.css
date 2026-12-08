@@ -159,13 +159,3 @@
         height: auto; 
     }
 }
-
-@media (max-width: 768px) {
-    .dashboard-kpi-grid {
-        grid-template-columns: 1fr;
-    }
-    
-    .dashboard-container {
-        padding: 16px;
-    }
-}

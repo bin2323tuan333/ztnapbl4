@@ -444,9 +444,3 @@
     grid-template-columns: 1fr 1fr;
     gap: 24px;
 }
-
-@media (max-width: 768px) {
-    .rule-assign-grid {
-        grid-template-columns: 1fr;
-    }
-}

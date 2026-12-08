@@ -1,16 +1,11 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, ChevronDown, LogOut, KeyRound, Menu } from 'lucide-react';
+import { Shield, ChevronDown, LogOut, KeyRound } from 'lucide-react';
 import { logout } from '@/shared/utils/auth';
 import { ChangePasswordModal } from '@/features/account';
 import './Header.css';
 
-interface HeaderProps {
-    /** Có thì hiện nút mở menu trên màn hình nhỏ (chỉ trang quản trị có sidebar). */
-    onMenuClick?: () => void;
-}
-
-const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
+const Header: React.FC = () => {
     const navigate = useNavigate();
     const [dropdownOpen, setDropdownOpen] = useState(false);
     const [passwordOpen, setPasswordOpen] = useState(false);
@@ -37,11 +32,6 @@ const Header: React.FC<HeaderProps> = ({ onMenuClick }) => {
     return (
         <header className="hd-header">
             <div className="hd-left">
-                {onMenuClick && (
-                    <button className="hd-menu-btn" onClick={onMenuClick} aria-label="Mở menu">
-                        <Menu size={22} />
-                    </button>
-                )}
                 <div className="hd-logo-icon">
                     <Shield size={24} />
                 </div>

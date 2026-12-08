@@ -165,19 +165,3 @@
         grid-template-columns: repeat(2, 1fr);
     }
 }
-
-@media (max-width: 768px) {
-    .ov-title {
-        font-size: 2.25rem;
-    }
-    
-    .ov-actions {
-        flex-direction: column;
-        width: 100%;
-        max-width: 300px;
-    }
-
-    .ov-features-grid {
-        grid-template-columns: 1fr;
-    }
-}
