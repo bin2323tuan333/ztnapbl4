@@ -136,8 +136,9 @@ Mong đợi: `web-gia đang chạy ở cổng 8081`, `8082`, `8083`. Mỗi reque
 $env:SERVER_URL = "wss://localhost:8443/connector"
 ```
 ```powershell
-$env:CONNECTOR_TOKEN = "<token connector mẫu, xem DataInit.java dòng 38>"
+$env:CONNECTOR_TOKEN = "TOKEN_THAT"
 ```
+Thay `TOKEN_THAT` bằng token thật: mở `DataInit.java` dòng 38, chép phần chữ nằm giữa hai dấu ngoặc kép trong `connectionString("...")` (hoặc đăng nhập admin → Connectors → bấm xem `Local Agent Demo` → Connection String). Dán nguyên dòng mẫu có dấu `< >` thì connector báo lỗi và dừng.
 ```powershell
 java -jar connector\target\connector-1.0-SNAPSHOT.jar
 ```
