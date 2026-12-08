@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { authApi } from '../api/authApi';
 import { getCurrentUser } from '@/shared/utils/auth';
+import { getErrorMessage } from '@/shared/utils/errorMessage';
 
 export const useLogin = () => {
     const navigate = useNavigate();
@@ -37,17 +38,9 @@ export const useLogin = () => {
                 navigate("/portal");
             }
 
-        } catch (err: any) {
+        } catch (err: unknown) {
             console.error("Login Error:", err);
-            if (err.status === 401) {
-                setError("Sai tên đăng nhập hoặc mật khẩu");
-            } else if (err.status === 403) {
-                setError("Tài khoản của bạn đã bị khóa");
-            } else if (err.status === 400) {
-                setError(err.message || "Dữ liệu không hợp lệ");
-            } else {
-                setError("Không kết nối được đến máy chủ");
-            }
+            setError(getErrorMessage(err, 'Đăng nhập thất bại, vui lòng thử lại').message);
         } finally {
             setLoading(false);
         }

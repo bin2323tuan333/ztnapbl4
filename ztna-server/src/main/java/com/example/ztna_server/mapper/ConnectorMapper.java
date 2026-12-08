@@ -17,7 +17,6 @@ public interface ConnectorMapper {
 
     ConnectorDetailResponse toDetailResponse(Connector connector);
 
-    // --- MAP TỪ REQUEST VÀO ENTITY ---
     @Mapping(target = "id", ignore = true)
     @Mapping(target = "resources", ignore = true)
     @Mapping(target = "createdAt", ignore = true)

@@ -1,10 +1,12 @@
 # Build giao diện React rồi phục vụ file tĩnh bằng nginx ở cổng 3000.
-# Trình duyệt tự gọi API tại http://<hostname đang mở>:443 nên không cần cấu hình địa chỉ server.
+# Mặc định trình duyệt gọi API tại https://<hostname đang mở>:443; đặt build arg VITE_API_URL để đổi.
 FROM node:20-alpine AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci
 COPY . .
+ARG VITE_API_URL=
+ENV VITE_API_URL=$VITE_API_URL
 RUN npm run build
 
 FROM nginx:1.27-alpine

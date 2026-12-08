@@ -1,34 +1,27 @@
 package org.example.http;
 
 import io.netty.bootstrap.ServerBootstrap;
-import io.netty.channel.EventLoopGroup;
-import io.netty.channel.nio.NioEventLoopGroup;
 import io.netty.channel.socket.nio.NioServerSocketChannel;
+import org.example.Factory;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
+/** HTTP server chỉ nghe trên 127.0.0.1 để Portal trên cùng máy gọi. */
 public class HttpServer {
+    private static final Logger log = LoggerFactory.getLogger(HttpServer.class);
+
     private final int port;
-    private EventLoopGroup bossGroup;
-    private EventLoopGroup workerGroup;
 
     public HttpServer(int port) {
         this.port = port;
     }
 
     public void start() throws InterruptedException {
-        bossGroup = new NioEventLoopGroup(1);
-        workerGroup = new NioEventLoopGroup();
-
         ServerBootstrap b = new ServerBootstrap();
-        b.group(bossGroup, workerGroup)
+        b.group(Factory.bossGroup, Factory.workerGroup)
                 .channel(NioServerSocketChannel.class)
                 .childHandler(new HttpServerInitializer());
-
-        b.bind(port).sync();
-        System.out.println("[Agent] Netty HTTP Server đang chạy tại http://127.0.0.1:" + port);
-    }
-
-    public void stop() {
-        if (bossGroup != null) bossGroup.shutdownGracefully();
-        if (workerGroup != null) workerGroup.shutdownGracefully();
+        b.bind("127.0.0.1", port).sync();
+        log.info("Agent đang nghe tại http://127.0.0.1:{}", port);
     }
 }

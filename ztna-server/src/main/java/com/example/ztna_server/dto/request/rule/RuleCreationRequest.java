@@ -8,6 +8,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -23,6 +24,10 @@ public class RuleCreationRequest {
     private String description;
     private Boolean enabled;
     private Instant expiresAt;
+    private LocalTime allowedFrom;
+    private LocalTime allowedTo;
+    @Size(max = 500, message = "Danh sách dải IP không được vượt quá 500 ký tự")
+    private String allowedCidrs;
     private List<UUID> userIds;
     private List<UUID> resourceIds;
 }

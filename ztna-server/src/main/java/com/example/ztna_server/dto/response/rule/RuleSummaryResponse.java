@@ -6,6 +6,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.UUID;
 
 @Data
@@ -24,4 +25,7 @@ public class RuleSummaryResponse {
     private boolean enabled;
 
     private Instant expiresAt;
+    private LocalTime allowedFrom;
+    private LocalTime allowedTo;
+    private String allowedCidrs;
 }

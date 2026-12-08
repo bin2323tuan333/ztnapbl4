@@ -11,7 +11,6 @@ export const useRules = () => {
         setIsLoading(true);
         try {
             const data = await ruleApi.getRules();
-            console.log("Dữ liệu Rules từ API:", data);
             setRules(data);
             setError('');
         } catch (err: any) {
@@ -38,7 +37,7 @@ export const useRules = () => {
         setRules(prev => prev.map(r => r.id === id ? { ...r, enabled: !currentStatus } : r));
         try {
             await ruleApi.toggleRuleStatus(id);
-        } catch (err) {
+        } catch {
             setRules(prev => prev.map(r => r.id === id ? { ...r, enabled: currentStatus } : r));
             alert('Không thể đổi trạng thái, vui lòng thử lại!');
         }

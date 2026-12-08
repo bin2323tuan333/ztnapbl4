@@ -32,6 +32,7 @@
 		<mapstruct.version>1.6.3</mapstruct.version>
 		<lombok.version>1.18.36</lombok.version>
 		<jjwt.version>0.12.6</jjwt.version>
+		<bouncycastle.version>1.80</bouncycastle.version>
 	</properties>
 	<dependencies>
 		<!-- ================= WEB & VALIDATION ================= -->
@@ -87,6 +88,12 @@
 			<groupId>io.netty</groupId>
 			<artifactId>netty-all</artifactId>
 			<version>${netty.version}</version>
+		</dependency>
+		<!-- Tạo chứng chỉ tự ký cho TLS khi server khởi động lần đầu -->
+		<dependency>
+			<groupId>org.bouncycastle</groupId>
+			<artifactId>bcpkix-jdk18on</artifactId>
+			<version>${bouncycastle.version}</version>
 		</dependency>
 		<dependency>
 			<groupId>org.projectlombok</groupId>

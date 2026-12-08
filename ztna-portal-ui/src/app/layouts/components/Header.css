@@ -109,12 +109,11 @@
 }
 
 .hd-dropdown-item:hover {
-    background: #fee2e2;
-    color: #991b1b;
+    background: #f3f4f6;
+    color: #111827;
 }
 
-@media (max-width: 768px) {
-    .hd-username {
-        display: none;
-    }
+.hd-dropdown-danger:hover {
+    background: #fee2e2;
+    color: #991b1b;
 }

@@ -243,6 +243,9 @@ CREATE TABLE `rules`
     `enabled`     bit(1)       NOT NULL,
     `expires_at`  datetime(6) DEFAULT NULL,
     `name`        varchar(100) NOT NULL,
+    `allowed_from`  time(6)      DEFAULT NULL,
+    `allowed_to`    time(6)      DEFAULT NULL,
+    `allowed_cidrs` varchar(500) DEFAULT NULL,
     `updated_at`  datetime(6) NOT NULL,
     PRIMARY KEY (`id`),
     UNIQUE KEY `UKasd57j4i2nr2043y2jvq4m1fh` (`name`)

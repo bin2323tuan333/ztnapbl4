@@ -82,6 +82,10 @@ public class RelayEngine {
             return RelayResult.DESTINATION_INACTIVE;
         }
 
+        int size = frame.getData() != null ? frame.getData().length : 0;
+        if (dir == Direction.AGENT_TO_CONNECTOR) session.addBytesToConnector(size);
+        else session.addBytesToAgent(size);
+
         dest.writeAndFlush(new BinaryWebSocketFrame(
                 Unpooled.wrappedBuffer(frame.encode())
         )).addListener((ChannelFutureListener) future -> {

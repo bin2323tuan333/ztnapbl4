@@ -25,7 +25,6 @@ export const useCalendar = () => {
     const nextMonth = () => setCurrentDate(addMonths(currentDate, 1));
     const prevMonth = () => setCurrentDate(subMonths(currentDate, 1));
 
-    // Hàm xử lý khi click chọn ngày
     const handleSelectDate = (date: Date) => {
         setSelectedDate(date);
     };

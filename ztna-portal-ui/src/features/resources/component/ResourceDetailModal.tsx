@@ -17,12 +17,12 @@ export const ResourceDetailModal = ({ isOpen, onClose, resourceId, onEdit, onDel
     const [error, setError] = useState('');
 
     useEffect(() => {
-        let isMounted = true; // Cờ chống Race Condition
+        let isMounted = true;
 
         if (isOpen && resourceId) {
             setIsLoading(true);
-            setError(''); // Xóa lỗi cũ
-            setDetail(null); // Xóa data cũ
+            setError('');
+            setDetail(null);
 
             resourceApi.getResourceDetail(resourceId)
                 .then(data => {
@@ -35,14 +35,13 @@ export const ResourceDetailModal = ({ isOpen, onClose, resourceId, onEdit, onDel
                     if (isMounted) setIsLoading(false);
                 });
         } else {
-            // Reset sạch sẽ khi đóng
             setDetail(null);
             setError('');
             setIsLoading(false);
         }
 
         return () => {
-            isMounted = false; // Hủy bỏ update state nếu component unmount hoặc id thay đổi
+            isMounted = false;
         };
     }, [isOpen, resourceId]);
 
@@ -66,7 +65,6 @@ export const ResourceDetailModal = ({ isOpen, onClose, resourceId, onEdit, onDel
         <div className="modal-overlay" onClick={onClose}>
             <div className="detail-modal-content" onClick={e => e.stopPropagation()}>
 
-                {/* HEADER LUÔN HIỂN THỊ (Để luôn có nút X) */}
                 <div className="detail-modal-header" style={{ borderBottom: (!isLoading && !error && detail) ? '1px solid #e2e8f0' : 'none' }}>
                     <div className="detail-modal-title">
                         {(!isLoading && !error && detail) ? (
@@ -85,7 +83,6 @@ export const ResourceDetailModal = ({ isOpen, onClose, resourceId, onEdit, onDel
                     </div>
 
                     <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
-                        {/* Chỉ hiện nút Sửa/Xóa khi có data */}
                         {(!isLoading && !error && detail) && (
                             <>
                                 <button className="icon-btn" title="Edit" onClick={() => onEdit(detail.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#3b82f6' }}>
@@ -98,12 +95,10 @@ export const ResourceDetailModal = ({ isOpen, onClose, resourceId, onEdit, onDel
                                 </button>
                             </>
                         )}
-                        {/* Nút X luôn ở đây */}
                         <button className="modal-close-btn" onClick={onClose}><X size={20} /></button>
                     </div>
                 </div>
 
-                {/* BODY */}
                 {isLoading && (
                     <div className="modal-loading" style={{ padding: '40px', textAlign: 'center' }}>Đang tải dữ liệu...</div>
                 )}

@@ -1,6 +1,7 @@
 import { useState, useEffect } from 'react';
 import { X, Search } from 'lucide-react';
 import type { UserInfo, ResourceInfo } from '../api/ruleApi';
+import { getErrorMessage } from '@/shared/utils/errorMessage';
 
 interface Props {
     isOpen: boolean;
@@ -40,13 +41,12 @@ export const EditRuleAssignmentModal = ({ isOpen, onClose, onSave, title, allIte
             await onSave(selectedIds);
             onClose();
         } catch (err) {
-            alert('Có lỗi xảy ra khi lưu!');
+            alert(getErrorMessage(err, 'Có lỗi xảy ra khi lưu!').message);
         } finally {
             setIsSaving(false);
         }
     };
 
-    // ── Render nội dung giống RuleDetailModal ──
     const renderItemContent = (item: UserInfo | ResourceInfo) => {
         if ('username' in item) {
             return (
@@ -78,7 +78,6 @@ export const EditRuleAssignmentModal = ({ isOpen, onClose, onSave, title, allIte
         .filter(item => !selectedIds.includes(item.id))
         .filter(item => getSearchText(item).includes(searchRight.toLowerCase()));
 
-    // Style chung cho hàng, đồng bộ với detail
     const rowStyle: React.CSSProperties = {
         padding: '10px',
         background: '#f8fafc',

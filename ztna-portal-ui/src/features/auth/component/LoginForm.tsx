@@ -1,4 +1,3 @@
-// src/features/auth/components/LoginForm.tsx
 import { User, Lock, LogIn } from 'lucide-react';
 import { useLogin } from '../hooks/useLogin';
 

@@ -1,4 +1,3 @@
-// src/features/dashboard/pages/Dashboard.tsx
 import { Users, Package, ShieldCheck, Lock } from 'lucide-react';
 import './../styles/Dashboard.css';
 import { useCalendar } from '../hooks/useCalendar';
@@ -16,7 +15,6 @@ export const Dashboard = () => {
 
     if (isLoading && !data) return <div style={{ padding: 24 }}>Đang tải dữ liệu...</div>;
 
-    // 🔥 ĐÃ SỬA: Lấy đúng từ data.stats
     const statCards = [
         { label: 'Tổng Người dùng', value: data?.stats?.totalUsers || 0, icon: <Users size={24} />, color: '#8b5cf6', bg: '#f5f3ff' },
         { label: 'Đang hoạt động', value: data?.stats?.activeUsers || 0, icon: <ShieldCheck size={24} />, color: '#10b981', bg: '#ecfdf5' },

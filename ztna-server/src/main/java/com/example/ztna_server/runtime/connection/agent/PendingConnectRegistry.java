@@ -15,7 +15,6 @@ public class PendingConnectRegistry {
     private final Map<String, Set<String>>    byUserId      = new HashMap<>();
     private final Map<String, Set<String>>    byConnectorId = new HashMap<>();
 
-    // ---------------- add ----------------
 
     public PendingConnect add(PendingConnect pending) {
         if (pending == null) throw new IllegalArgumentException("pending is null");

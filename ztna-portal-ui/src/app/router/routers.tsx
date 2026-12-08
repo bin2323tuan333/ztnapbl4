@@ -17,6 +17,7 @@ import { ConnectorsPage } from '@/features/connectors';
 import { RulesPage } from '@/features/rules';
 import { AuditLogsPage } from '@/features/audit-log';
 import { AccessLogsPage } from '@/features/access-log';
+import { SessionsPage } from '@/features/sessions';
 
 export const router = createBrowserRouter([
     {
@@ -48,6 +49,7 @@ export const router = createBrowserRouter([
                     { path: 'dashboard', element: <Dashboard /> },
                     { path: 'reports', element: <ReportsPage /> },
                     { path: 'resources', element: <ResourcesPage /> },
+                    { path: 'sessions', element: <SessionsPage /> },
                     { path: 'network-logs', element: <AccessLogsPage /> },
                     { path: 'audit-logs', element: <AuditLogsPage /> },
                     { path: 'users', element: <UsersPage /> },

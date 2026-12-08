@@ -1,6 +1,7 @@
 # Máy Server cho buổi demo LAN: MySQL + ZTNA Server + giao diện web.
 # Chạy:  copy .env.example .env  (sửa giá trị)  rồi  docker compose up -d --build
-# Máy khác trong LAN: mở http://<IP-máy-này>:3000, Agent/Connector trỏ tới ws://<IP-máy-này>:9443/app và :8443/connector
+# Máy khác trong LAN: mở https://<IP-máy-này>:443 một lần để chấp nhận chứng chỉ, rồi mở http://<IP-máy-này>:3000.
+# Agent/Connector trỏ tới wss://<IP-máy-này>:9443/app và :8443/connector, kèm file certs/server.crt (server tự tạo ở lần chạy đầu).
 services:
   mysql:
     image: mysql:8.0
@@ -24,6 +25,9 @@ services:
       DB_USERNAME: root
       DB_PASSWORD: ${DB_PASSWORD}
       JWT_SECRET: ${JWT_SECRET:?Đặt JWT_SECRET (>= 32 ký tự) trong file .env}
+      TLS_HOSTNAMES: ${TLS_HOSTNAMES:?Đặt TLS_HOSTNAMES = IP LAN của máy Server trong file .env}
+    volumes:
+      - ./certs:/app/certs
     ports:
       - "443:443"
       - "8443:8443"
@@ -34,7 +38,10 @@ services:
     restart: unless-stopped
 
   web:
-    build: ./ztna-portal-ui
+    build:
+      context: ./ztna-portal-ui
+      args:
+        VITE_API_URL: ${VITE_API_URL:-}
     ports:
       - "3000:3000"
     depends_on:

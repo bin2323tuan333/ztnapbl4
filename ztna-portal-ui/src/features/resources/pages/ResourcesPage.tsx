@@ -3,6 +3,7 @@ import { Search, Plus } from 'lucide-react';
 import type { ResourceType } from '../api/resourceApi';
 import '../styles/Resources.css';
 import { useResources } from '../hooks/useResource';
+import { getErrorMessage } from '@/shared/utils/errorMessage';
 import { ResourceRow } from '../component/ResourceRow';
 import { ApplicationTypeModal } from '../component/ApplicationTypeModal';
 import { ResourceDetailModal } from '../component/ResourceDetailModal';
@@ -14,7 +15,6 @@ export const ResourcesPage = () => {
     const [isTypeModalOpen, setIsTypeModalOpen] = useState(false);
     const [isFormModalOpen, setIsFormModalOpen] = useState(false);
 
-    // Chỉ cần lưu ID thay vì cả Object
     const [editingId, setEditingId] = useState<string | null>(null);
     const [selectedResourceId, setSelectedResourceId] = useState<string | null>(null);
     const [newResourceType, setNewResourceType] = useState<ResourceType>('WEB');
@@ -22,25 +22,28 @@ export const ResourcesPage = () => {
     const handleSelectType = (type: ResourceType) => {
         setNewResourceType(type);
         setIsTypeModalOpen(false);
-        setEditingId(null); // Thêm mới thì không có ID
+        setEditingId(null);
         setIsFormModalOpen(true);
     };
 
-    // Chỉ cần truyền ID cho Form, Form sẽ tự gọi API lấy data mới nhất
     const handleEditClick = (id: string) => {
-        setSelectedResourceId(null); // Đóng Modal chi tiết
-        setEditingId(id);            // Gán ID để Form biết là đang Edit
-        setIsFormModalOpen(true);    // Mở Form
+        setSelectedResourceId(null);
+        setEditingId(id);
+        setIsFormModalOpen(true);
     };
 
     const handleDelete = async (id: string) => {
-        await deleteApp(id);
-        setSelectedResourceId(null);
+        try {
+            await deleteApp(id);
+            setSelectedResourceId(null);
+        } catch (err: unknown) {
+            alert(getErrorMessage(err, 'Không xoá được ứng dụng').message);
+        }
     };
 
     const handleCloseForm = () => {
         setIsFormModalOpen(false);
-        setEditingId(null); // Reset ID khi đóng form
+        setEditingId(null);
     };
 
     return (
@@ -101,7 +104,6 @@ export const ResourcesPage = () => {
                 onSelectType={handleSelectType}
             />
 
-            {/* ĐÃ SỬA LẠI PROPS CHO ĐÚNG VỚI STATE CỦA BẠN */}
             <ResourceFormModal
                 isOpen={isFormModalOpen}
                 onClose={handleCloseForm}

@@ -12,10 +12,8 @@ import org.mapstruct.Mapping;
 public interface ResourceMapper {
     ResourceResponse toResourceResponse(Resource resource);
     ResourceResponse toResourceResponse(ResourceAccess resource);
-//    @Mapping(target = "id", source = "connector.id")
     @Mapping(target = "connectorZone", source = "connector.name")
     AdminResourceSummaryResponse toAdminResourceSummaryResponse(Resource resource);
-
 
     @Mapping(target = "connectorId", source = "connector.id")
     @Mapping(target = "connectorZone", source = "connector.name")

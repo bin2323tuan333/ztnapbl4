@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Search, Plus } from 'lucide-react'; // Thêm icon Plus
+import { Search, Plus } from 'lucide-react';
 import { useRules } from '../hooks/useRules';
 import '../styles/Rules.css';
 import { RuleIcon } from '../components/RuleIcon';
@@ -11,7 +11,6 @@ export const RulesPage = () => {
     const { rules, isLoading, error, searchTerm, setSearchTerm, toggleStatus, deleteRule, refetch } = useRules();
     const [selectedId, setSelectedId] = useState<string | null>(null);
 
-    // State quản lý Modal Tạo mới
     const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
 
     const handleDelete = async (id: string, name: string) => {
@@ -19,7 +18,6 @@ export const RulesPage = () => {
         try {
             await deleteRule(id);
         } catch (err: any) {
-            // Trước đây lỗi bị nuốt mất, bấm xóa không thấy gì xảy ra
             alert(`Không xóa được rule: ${err.message || 'lỗi không xác định'}`);
         }
     };
@@ -46,7 +44,6 @@ export const RulesPage = () => {
                     />
                 </div>
 
-                {/* NÚT TẠO RULE MỚI */}
                 <div className="toolbar-actions">
                     <button className="btn-black" onClick={() => setIsCreateModalOpen(true)}>
                         <Plus size={16} /> Thêm Rule
@@ -87,7 +84,6 @@ export const RulesPage = () => {
                 </table>
             </div>
 
-            {/* MODAL CHI TIẾT */}
             <RuleDetailModal
                 isOpen={!!selectedId}
                 onClose={() => setSelectedId(null)}
@@ -95,7 +91,6 @@ export const RulesPage = () => {
                 onRefresh={refetch}
             />
 
-            {/* MODAL TẠO MỚI */}
             <CreateRuleModal
                 isOpen={isCreateModalOpen}
                 onClose={() => setIsCreateModalOpen(false)}

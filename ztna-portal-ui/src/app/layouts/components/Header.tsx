@@ -1,15 +1,17 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, ChevronDown, LogOut } from 'lucide-react';
-import { logout } from '../../../shared/utils/auth';
+import { Shield, ChevronDown, LogOut, KeyRound } from 'lucide-react';
+import { logout } from '@/shared/utils/auth';
+import { ChangePasswordModal } from '@/features/account';
 import './Header.css';
 
 const Header: React.FC = () => {
     const navigate = useNavigate();
     const [dropdownOpen, setDropdownOpen] = useState(false);
+    const [passwordOpen, setPasswordOpen] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
-    const username = localStorage.getItem('username') || 'Admin';
+    const username = localStorage.getItem('username') || 'Người dùng';
 
     useEffect(() => {
         const handleClickOutside = (e: MouseEvent) => {
@@ -23,7 +25,7 @@ const Header: React.FC = () => {
 
     const handleLogout = async () => {
         setDropdownOpen(false);
-        await logout();   // thu hồi refresh token phía server
+        await logout();
         navigate('/login');
     };
 
@@ -45,13 +47,18 @@ const Header: React.FC = () => {
                 </div>
                 {dropdownOpen && (
                     <div className="hd-dropdown">
-                        <button className="hd-dropdown-item" onClick={handleLogout}>
+                        <button className="hd-dropdown-item" onClick={() => { setDropdownOpen(false); setPasswordOpen(true); }}>
+                            <KeyRound size={16} />
+                            <span>Đổi mật khẩu</span>
+                        </button>
+                        <button className="hd-dropdown-item hd-dropdown-danger" onClick={handleLogout}>
                             <LogOut size={16} />
                             <span>Đăng xuất</span>
                         </button>
                     </div>
                 )}
             </div>
+            <ChangePasswordModal isOpen={passwordOpen} onClose={() => setPasswordOpen(false)} />
         </header>
     );
 };

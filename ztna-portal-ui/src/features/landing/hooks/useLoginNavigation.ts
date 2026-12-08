@@ -1,6 +1,5 @@
-// src/features/landing/hooks/useLoginNavigation.js
 import { useNavigate } from 'react-router-dom';
-import { getCurrentUser } from '@/shared/utils/auth.ts'; // Đảm bảo đường dẫn này đúng với dự án của bạn
+import { getCurrentUser } from '@/shared/utils/auth.ts';
 
 export function useLoginNavigation() {
     const navigate = useNavigate();
@@ -16,7 +15,7 @@ export function useLoginNavigation() {
         if (me?.role === 'ADMIN') {
             navigate("/dashboard");
         } else {
-            navigate("/portal"); // USER
+            navigate("/portal");
         }
     };
 

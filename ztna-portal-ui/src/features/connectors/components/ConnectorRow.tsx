@@ -1,6 +1,6 @@
-import { Edit, Trash2, Eye, ShieldAlert, CheckCircle2 } from 'lucide-react';
+import { Edit, Trash2, Eye, ShieldAlert, CheckCircle2, Wifi, WifiOff } from 'lucide-react';
 import type { ConnectorSummary } from '../api/connectorApi';
-import { ToggleSwitch } from './ToggleSwitch';
+import { ToggleSwitch } from '@/components/common/ToggleSwitch';
 
 interface Props {
     connector: ConnectorSummary;
@@ -21,13 +21,28 @@ export const ConnectorRow = ({ connector, onToggle, onView, onEdit, onDelete }: 
         <tr className="table-row">
             <td>
                 {connector.enabled ? (
-                    <span className="badge active"><CheckCircle2 size={14} /> Active</span>
+                    <span className="badge active"><CheckCircle2 size={14} /> Bật</span>
                 ) : (
-                    <span className="badge inactive"><ShieldAlert size={14} /> Inactive</span>
+                    <span className="badge inactive"><ShieldAlert size={14} /> Tắt</span>
                 )}
             </td>
             <td>
                 <span className="font-medium">{connector.name}</span>
+            </td>
+            <td>
+                {connector.online ? (
+                    <span className="badge active" title={connector.remoteIp ? `Từ ${connector.remoteIp}` : undefined}>
+                        <Wifi size={14} /> Online
+                    </span>
+                ) : (
+                    <span className="badge inactive"><WifiOff size={14} /> Offline</span>
+                )}
+                {connector.online && connector.connectedSince && (
+                    <div className="text-muted" style={{ fontSize: 12, marginTop: 2 }}>
+                        từ {new Date(connector.connectedSince).toLocaleTimeString('vi-VN')}
+                        {connector.remoteIp ? ` · ${connector.remoteIp}` : ''}
+                    </div>
+                )}
             </td>
             <td className="text-muted">{formatDate(connector.createdAt)}</td>
             <td>

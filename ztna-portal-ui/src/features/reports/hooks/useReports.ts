@@ -1,4 +1,3 @@
-// src/features/reports/hooks/useReports.ts
 import { useState, useEffect, useCallback } from 'react';
 import { reportApi, type ReportData, type ResourceOption } from '../api/reportApi';
 
@@ -8,7 +7,6 @@ export const useReports = () => {
     const [data, setData] = useState<ReportData | null>(null);
     const [resources, setResources] = useState<ResourceOption[]>([]);
 
-    // State cho Bộ lọc
     const [fromDate, setFromDate] = useState('');
     const [toDate, setToDate] = useState('');
     const [selectedApp, setSelectedApp] = useState('ALL');   // 'ALL' hoặc id ứng dụng

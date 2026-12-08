@@ -14,14 +14,13 @@ export const TrendLineChart = ({ data }: { data: any[] }) => {
                     <LineChart data={data} margin={{ top: 10, right: 20, left: -10, bottom: 5 }}>
                         <CartesianGrid strokeDasharray="3 3" vertical={false} stroke="#e5e7eb" />
 
-                        {/* 🔥 Cấu hình trục X tự động giãn nhãn */}
                         <XAxis
                             dataKey="date"
                             axisLine={false}
                             tickLine={false}
                             tick={{ fill: '#6b7280', fontSize: 12 }}
-                            minTickGap={30} // Khoảng cách tối thiểu giữa các nhãn là 30px
-                            dy={10} // Đẩy nhãn xuống dưới một chút cho thoáng
+                            minTickGap={30} // khoảng cách tối thiểu giữa các nhãn
+                            dy={10} // đẩy nhãn xuống cho thoáng
                         />
 
                         <YAxis

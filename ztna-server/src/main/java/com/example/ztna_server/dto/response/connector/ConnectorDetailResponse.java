@@ -13,6 +13,10 @@ public class ConnectorDetailResponse {
     private String name;
     private String connectionString;
     private boolean enabled;
+    /** Connector đang giữ kết nối WebSocket tới server */
+    private boolean online;
+    private Instant connectedSince;
+    private String remoteIp;
     private Instant createdAt;
     private Instant updatedAt;
 }

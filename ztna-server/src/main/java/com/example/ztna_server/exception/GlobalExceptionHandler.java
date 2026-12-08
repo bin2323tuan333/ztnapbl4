@@ -23,7 +23,7 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(ExpiredJwtException.class)
     public ResponseEntity<ApiResponse<Void>> handleExpiredJwt(ExpiredJwtException ex) {
-        ErrorCode ec = ErrorCode.ACCESS_DENIED;
+        ErrorCode ec = ErrorCode.REFRESH_TOKEN_EXPIRED;
         return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                 .body(
                         ApiResponse.<Void>builder()
@@ -50,8 +50,10 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
     public ResponseEntity<ApiResponse<Void>> handleValidation(MethodArgumentNotValidException e) {
+        // Trả thông báo của từng trường (đã viết tiếng Việt trong annotation của DTO)
         String msg = e.getBindingResult().getFieldErrors().stream()
-                .map(f -> f.getField() + ": " + f.getDefaultMessage())
+                .map(f -> f.getDefaultMessage())
+                .distinct()
                 .collect(Collectors.joining("; "));
         ErrorCode ec = ErrorCode.VALIDATION_ERROR;
         return ResponseEntity.status(ec.getStatus())
@@ -59,7 +61,7 @@ public class GlobalExceptionHandler {
                         ApiResponse.<Void>builder()
                                 .success(false)
                                 .code(ec.getCode())
-                                .message(ec.getMessage())
+                                .message(msg.isBlank() ? ec.getMessage() : msg)
                                 .build()
                 );
     }
@@ -77,7 +79,6 @@ public class GlobalExceptionHandler {
                 );
     }
 
-    // URL không tồn tại: trả 404 thay vì rơi xuống handler chung (500)
     @ExceptionHandler(NoResourceFoundException.class)
     public ResponseEntity<ErrorResponse> handleNotFound(NoResourceFoundException e) {
         ErrorCode ec = ErrorCode.API_NOT_FOUND;

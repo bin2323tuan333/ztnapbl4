@@ -1,78 +1,104 @@
 package org.example;
 
 import java.net.URI;
+import java.nio.file.Files;
+import java.nio.file.Path;
 
 /**
- * Cấu hình của Agent (singleton).
- *
- * Địa chỉ ZTNA Server được lấy theo thứ tự ưu tiên:
- *   1. Tham số dòng lệnh đầu tiên:  java ... org.example.Agent ws://192.168.1.10:9443/app
- *   2. Biến môi trường SERVER_URL:  SERVER_URL=ws://192.168.1.10:9443/app
- *   3. Mặc định: ws://localhost:9443/app (Server chạy cùng máy)
+ * Cấu hình Agent, đọc theo thứ tự: tham số dòng lệnh → biến môi trường → mặc định.
+ * <ul>
+ *   <li>{@code SERVER_URL} (args[0]): địa chỉ WS của server, ví dụ {@code wss://192.168.1.10:9443/app}.</li>
+ *   <li>{@code SERVER_CERT} (args[1]): file chứng chỉ PEM của server để ghim (mặc định {@code certs/server.crt} nếu có).</li>
+ *   <li>{@code TLS_INSECURE=true}: bỏ kiểm chứng chỉ (chỉ dùng khi thử nghiệm).</li>
+ *   <li>{@code AGENT_HTTP_PORT}: cổng HTTP local mà Portal gọi (mặc định 9999).</li>
+ *   <li>{@code AGENT_LOCAL_IDLE_MINUTES}: cổng local không ai dùng sau bao nhiêu phút thì đóng (mặc định 10).</li>
+ *   <li>{@code AGENT_SSH_USER}, {@code AGENT_MYSQL_USER}: tài khoản điền sẵn khi mở ssh/mysql.</li>
+ * </ul>
  */
-public class AgentConfig {
-    public static final String DEFAULT_GATEWAY_URL = "ws://localhost:9443/app";
-    public static final String ENV_SERVER_URL = "SERVER_URL";
+public final class AgentConfig {
+    public static final String DEFAULT_GATEWAY_URL = "wss://localhost:9443/app";
+    private static final String DEFAULT_CERT = "certs/server.crt";
 
     private static AgentConfig instance;
 
-    private String gatewayUrl = DEFAULT_GATEWAY_URL;
+    private final String gatewayUrl;
+    private final Path serverCert;
+    private final boolean tlsInsecure;
+    private final int httpPort;
+    private final int localIdleMinutes;
+    private final String sshUser;
+    private final String mysqlUser;
 
-    private AgentConfig() {
+    private AgentConfig(String[] args) {
+        this.gatewayUrl = pick(args, 0, "SERVER_URL", DEFAULT_GATEWAY_URL);
+        validate(gatewayUrl);
+
+        String cert = pick(args, 1, "SERVER_CERT", null);
+        if (cert != null) {
+            this.serverCert = Path.of(cert);
+            if (!Files.isRegularFile(serverCert)) {
+                throw new IllegalArgumentException("Không thấy file chứng chỉ: " + serverCert.toAbsolutePath());
+            }
+        } else {
+            Path def = Path.of(DEFAULT_CERT);
+            this.serverCert = Files.isRegularFile(def) ? def : null;
+        }
+        this.tlsInsecure = Boolean.parseBoolean(System.getenv("TLS_INSECURE"));
+        this.httpPort = intEnv("AGENT_HTTP_PORT", 9999);
+        this.localIdleMinutes = intEnv("AGENT_LOCAL_IDLE_MINUTES", 10);
+        this.sshUser = pick(null, -1, "AGENT_SSH_USER", "admin");
+        this.mysqlUser = pick(null, -1, "AGENT_MYSQL_USER", "root");
     }
 
-    public static synchronized AgentConfig getInstance() {
-        if (instance == null) {
-            instance = new AgentConfig();
-        }
+    public static synchronized AgentConfig load(String[] args) {
+        instance = new AgentConfig(args);
         return instance;
     }
 
-    /** Đọc địa chỉ Server từ tham số dòng lệnh / biến môi trường. Gọi một lần lúc khởi động. */
-    public static AgentConfig load(String[] args) {
-        AgentConfig config = getInstance();
-
-        String fromArgs = (args != null && args.length > 0) ? args[0] : null;
-        String fromEnv = System.getenv(ENV_SERVER_URL);
-
-        String source;
-        String url;
-        if (fromArgs != null && !fromArgs.isBlank()) {
-            url = fromArgs.trim();
-            source = "tham số dòng lệnh";
-        } else if (fromEnv != null && !fromEnv.isBlank()) {
-            url = fromEnv.trim();
-            source = "biến môi trường " + ENV_SERVER_URL;
-        } else {
-            url = DEFAULT_GATEWAY_URL;
-            source = "mặc định";
-        }
-
-        validate(url);
-        config.setGatewayUrl(url);
-        System.out.println("[AgentConfig] Gateway URL: " + url + " (lấy từ " + source + ")");
-        return config;
+    public static synchronized AgentConfig getInstance() {
+        if (instance == null) instance = new AgentConfig(new String[0]);
+        return instance;
     }
 
-    /** Chỉ hỗ trợ ws:// vì Agent chưa có TLS. Sai định dạng thì dừng ngay, báo rõ lý do. */
+    private static String pick(String[] args, int index, String env, String fallback) {
+        if (args != null && index >= 0 && args.length > index && !args[index].isBlank()) {
+            return args[index].trim();
+        }
+        String value = System.getenv(env);
+        if (value != null && !value.isBlank()) return value.trim();
+        return fallback;
+    }
+
+    private static int intEnv(String env, int fallback) {
+        String value = System.getenv(env);
+        if (value == null || value.isBlank()) return fallback;
+        try {
+            return Integer.parseInt(value.trim());
+        } catch (NumberFormatException e) {
+            throw new IllegalArgumentException(env + " phải là số nguyên, nhận: " + value);
+        }
+    }
+
     private static void validate(String url) {
         URI uri;
         try {
             uri = URI.create(url);
         } catch (IllegalArgumentException e) {
             throw new IllegalArgumentException("Địa chỉ Server không hợp lệ: " + url
-                    + ". Ví dụ đúng: ws://192.168.1.10:9443/app", e);
+                    + ". Ví dụ đúng: wss://192.168.1.10:9443/app", e);
         }
-        if (!"ws".equalsIgnoreCase(uri.getScheme()) || uri.getHost() == null) {
-            throw new IllegalArgumentException("Địa chỉ Server phải có dạng ws://<host>:<port>/app, nhận được: " + url);
+        String scheme = uri.getScheme() == null ? "" : uri.getScheme().toLowerCase();
+        if (!(scheme.equals("ws") || scheme.equals("wss")) || uri.getHost() == null) {
+            throw new IllegalArgumentException("Địa chỉ Server phải có dạng wss://<host>:<port>/app (hoặc ws:// khi tắt TLS), nhận: " + url);
         }
     }
 
-    public String getGatewayUrl() {
-        return gatewayUrl;
-    }
-
-    public void setGatewayUrl(String gatewayUrl) {
-        this.gatewayUrl = gatewayUrl;
-    }
+    public String getGatewayUrl() { return gatewayUrl; }
+    public boolean isSecure() { return gatewayUrl.toLowerCase().startsWith("wss://"); }
+    public Path getServerCert() { return serverCert; }
+    public boolean isTlsInsecure() { return tlsInsecure; }
+    public int getHttpPort() { return httpPort; }
+    public int getLocalIdleMinutes() { return localIdleMinutes; }
+    public String getSshUser() { return sshUser; }
+    public String getMysqlUser() { return mysqlUser; }
 }

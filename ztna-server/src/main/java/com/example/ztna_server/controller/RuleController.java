@@ -2,6 +2,7 @@ package com.example.ztna_server.controller;
 
 import com.example.ztna_server.dto.request.rule.RuleCreationRequest;
 import com.example.ztna_server.dto.request.rule.RuleResourceAssignmentRequest;
+import com.example.ztna_server.dto.request.rule.RuleUpdateRequest;
 import com.example.ztna_server.dto.request.rule.RuleUserAssignmentRequest;
 import com.example.ztna_server.dto.response.ApiResponse;
 import com.example.ztna_server.dto.response.rule.RuleDetailResponse;
@@ -51,6 +52,17 @@ public class RuleController {
                                 .data(ruleService.createRule(request))
                                 .build()
                 );
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<ApiResponse<RuleDetailResponse>> updateRule(
+            @PathVariable UUID id,
+            @Valid @RequestBody RuleUpdateRequest request) {
+        return ResponseEntity.ok(
+                ApiResponse.<RuleDetailResponse>builder()
+                        .data(ruleService.updateRule(id, request))
+                        .build()
+        );
     }
 
     @PutMapping("/{id}/users")

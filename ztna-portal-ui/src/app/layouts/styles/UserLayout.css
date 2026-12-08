@@ -19,9 +19,3 @@
     margin: 0 auto;
     box-sizing: border-box; 
 }
-
-@media (max-width: 768px) {
-    .ml-content-inner {
-        padding: 16px;
-    }
-}

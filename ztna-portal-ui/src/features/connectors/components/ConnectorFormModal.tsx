@@ -2,6 +2,7 @@ import { useState, useEffect, type FormEvent } from 'react';
 import { X, Server, AlertCircle, Loader2 } from 'lucide-react';
 import { connectorApi } from '../api/connectorApi';
 import { getErrorMessage } from '@/shared/utils/errorMessage';
+import { ToggleSwitch } from '@/components/common/ToggleSwitch';
 
 interface Props {
     isOpen: boolean;
@@ -136,16 +137,11 @@ export const ConnectorFormModal = ({ isOpen, onClose, onSuccess, connectorId }: 
                             <div className="form-group">
                                 <label className="field-label">Status</label>
                                 <div className="toggle-row">
-                                    <button
-                                        type="button"
-                                        role="switch"
-                                        aria-checked={formData.enabled}
-                                        className={`switch ${formData.enabled ? 'on' : 'off'}`}
-                                        onClick={() => setFormData(prev => ({ ...prev, enabled: !prev.enabled }))}
+                                    <ToggleSwitch
+                                        enabled={formData.enabled}
+                                        onChange={() => setFormData(prev => ({ ...prev, enabled: !prev.enabled }))}
                                         disabled={isSubmitting}
-                                    >
-                                        <span className="switch-knob" />
-                                    </button>
+                                    />
                                     <span className="toggle-label">
                                         {formData.enabled ? 'Active' : 'Inactive'}
                                     </span>

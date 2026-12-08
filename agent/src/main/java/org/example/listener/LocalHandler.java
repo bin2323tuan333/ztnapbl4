@@ -1,124 +1,90 @@
-
 package org.example.listener;
 
 import io.netty.buffer.ByteBuf;
+import io.netty.buffer.ByteBufUtil;
 import io.netty.buffer.Unpooled;
 import io.netty.channel.ChannelFutureListener;
 import io.netty.channel.ChannelHandlerContext;
 import io.netty.channel.SimpleChannelInboundHandler;
 import org.example.Factory;
-import org.example.cache.ClientOpenRegistry;
-import org.example.cache.StreamRegistry;
-import org.example.tunnel.TunnelClient;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
-import java.net.SocketException;
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Một kết nối của ứng dụng người dùng vào cổng local.
+ * Khi kết nối mở: gửi RESOURCE_ACCESS kèm vé; dữ liệu đến trước khi có streamId thì được đệm lại.
+ */
 public class LocalHandler extends SimpleChannelInboundHandler<ByteBuf> {
-    private final String resourceId;
-    private final String reqId;
-    private final String ticket;
+    private static final Logger log = LoggerFactory.getLogger(LocalHandler.class);
 
-    private final TunnelClient tunnelClient = Factory.tunnelClient;
-    private final StreamRegistry streamRegistry = Factory.streamRegistry;
-    private final ClientOpenRegistry clientOpenRegistry = Factory.clientOpenRegistry;
+    private final LocalServer server;
+    private final String reqId = UUID.randomUUID().toString();
+    private final List<ByteBuf> pendingBuf = new ArrayList<>();
 
     private String streamId;
     private ChannelHandlerContext ctx;
 
-    private final List<ByteBuf> pendingBuf = new ArrayList<>();
-
-    public LocalHandler(String resourceId, String ticket) {
-        this.resourceId = resourceId;
-        this.ticket = ticket;
-        this.reqId = UUID.randomUUID().toString();
+    public LocalHandler(LocalServer server) {
+        this.server = server;
     }
 
     @Override
     public void channelActive(ChannelHandlerContext ctx) {
         this.ctx = ctx;
-        System.out.println("\n[LocalHandler] Đã kết nối vào port nội bộ!");
-        System.out.println("[LocalHandler] Gửi ResourceAccess với appId: "+ resourceId);
-
-        clientOpenRegistry.put(reqId, ctx.channel());
-        // Nếu tunnel mất, TunnelClient sẽ reconnect rồi gửi request.
-        tunnelClient.sendResourceAccess(reqId, resourceId, ticket);
-
-        ctx.channel().config().setAutoRead(true);
-        ctx.read();
+        server.onConnectionOpened();
+        Factory.clientOpenRegistry.put(reqId, ctx.channel());
+        Factory.tunnelClient.sendResourceAccess(reqId, server.getResourceId(), server.getTicket());
     }
 
     @Override
     protected void channelRead0(ChannelHandlerContext ctx, ByteBuf buf) {
-        if (!buf.isReadable()) {
-            return;
-        }
+        if (!buf.isReadable()) return;
 
-        // Chưa được cấp streamId thì tạm lưu dữ liệu.
         if (streamId == null) {
-            System.out.println("[LocalHandler] Đệm " + buf.readableBytes() + " bytes (chờ streamId)");
             pendingBuf.add(buf.retain());
             return;
         }
-
-        byte[] data = new byte[buf.readableBytes()];
-        buf.readBytes(data);
-
-        // Stream cũ không thể tự phục hồi sau khi Server restart.
-        if (!tunnelClient.sendStreamData(streamId, data)) {
-            System.err.println("[LocalHandler] Tunnel đã mất hoặc stream không còn hợp lệ.");
-
+        if (!Factory.tunnelClient.sendStreamData(streamId, ByteBufUtil.getBytes(buf))) {
             ctx.close();
         }
     }
 
+    /** Server đã cấp stream: đăng ký và gửi phần dữ liệu đã đệm. */
     public void onAccessSuccess(String streamId) {
         this.streamId = streamId;
-        System.out.println("[LocalHandler] Nhận streamId=" + streamId + " -> Đăng ký và xả buffer.");
-        streamRegistry.register(streamId, ctx.channel());
-        for (int i = 0; i < pendingBuf.size(); i++) {
-            ByteBuf buf = pendingBuf.get(i);
-
-            try {
-                byte[] data = new byte[buf.readableBytes()];
-                buf.readBytes(data);
-
-                if (!tunnelClient.sendStreamData(streamId, data)) {
-                    System.err.println("[LocalHandler] Không thể xả buffer.");
+        Factory.streamRegistry.register(streamId, ctx.channel());
+        try {
+            for (ByteBuf buf : pendingBuf) {
+                if (!Factory.tunnelClient.sendStreamData(streamId, ByteBufUtil.getBytes(buf))) {
                     ctx.close();
                     break;
                 }
-            } finally {
-                buf.release();
             }
+        } finally {
+            releasePendingBuffers();
         }
-
-        for (int i = 0; i < pendingBuf.size(); i++) {
-            ByteBuf buf = pendingBuf.get(i);
-
-            if (buf.refCnt() > 0) {
-                buf.release();
-            }
-        }
-
-        pendingBuf.clear();
     }
 
     /**
-     * Server/Connector từ chối mở stream (không có quyền, app nội bộ không chạy, connector offline...).
-     * Nếu client local là trình duyệt (đã gửi HTTP request) thì trả trang lỗi 502 có lý do
-     * để người dùng thấy thông báo; client khác (ssh, mysql) thì đóng kết nối ngay để client tự báo lỗi.
+     * Server/Connector từ chối mở stream. Client là trình duyệt thì trả trang lỗi 502 có lý do;
+     * client khác (ssh, mysql) thì đóng kết nối để client tự báo lỗi.
      */
     public void onAccessDenied(String reason) {
         String msg = (reason == null || reason.isBlank()) ? "Không thể kết nối tới ứng dụng" : reason;
+        log.warn("Server từ chối mở stream: {}", msg);
         if (ctx == null || !ctx.channel().isActive()) {
             releasePendingBuffers();
             return;
         }
-        if (looksLikeHttpRequest()) {
+        boolean http = looksLikeHttpRequest();
+        releasePendingBuffers();
+        if (http) {
             String html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>ZTNA - Không truy cập được</title></head>"
                     + "<body style=\"font-family:sans-serif;max-width:560px;margin:60px auto\">"
                     + "<h2>Không truy cập được ứng dụng</h2><p>" + escapeHtml(msg) + "</p>"
@@ -126,16 +92,13 @@ public class LocalHandler extends SimpleChannelInboundHandler<ByteBuf> {
             byte[] body = html.getBytes(StandardCharsets.UTF_8);
             String head = "HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/html; charset=utf-8\r\n"
                     + "Content-Length: " + body.length + "\r\nConnection: close\r\n\r\n";
-            releasePendingBuffers();
             ctx.writeAndFlush(Unpooled.wrappedBuffer(head.getBytes(StandardCharsets.US_ASCII), body))
                     .addListener(ChannelFutureListener.CLOSE);
         } else {
-            releasePendingBuffers();
             ctx.close();
         }
     }
 
-    /** Dữ liệu client gửi trước (đang được đệm) có bắt đầu bằng một phương thức HTTP không. */
     private boolean looksLikeHttpRequest() {
         if (pendingBuf.isEmpty()) return false;
         ByteBuf first = pendingBuf.get(0);
@@ -148,54 +111,31 @@ public class LocalHandler extends SimpleChannelInboundHandler<ByteBuf> {
     }
 
     private static String escapeHtml(String s) {
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
-    }
-
-    public void closeFromGateway() {
-        if (streamId != null) {
-            streamRegistry.remove(streamId);
-        }
-
-        releasePendingBuffers();
-
-        if (ctx != null && ctx.channel().isOpen()) {
-            ctx.close();
-        }
+        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\"", "&quot;");
     }
 
     @Override
     public void channelInactive(ChannelHandlerContext ctx) {
-        System.out.println("[LocalHandler] Client local đóng kết nối.");
-        clientOpenRegistry.remove(reqId);
+        server.onConnectionClosed();
+        Factory.clientOpenRegistry.remove(reqId);
         releasePendingBuffers();
-        if (streamId != null) {
-            streamRegistry.remove(streamId);
-            tunnelClient.sendStreamClose(streamId);
+        if (streamId != null && Factory.streamRegistry.remove(streamId) != null) {
+            Factory.tunnelClient.sendStreamClose(streamId);
         }
     }
 
     private void releasePendingBuffers() {
         for (ByteBuf buf : pendingBuf) {
-            if (buf.refCnt() > 0) {
-                buf.release();
-            }
+            if (buf.refCnt() > 0) buf.release();
         }
-
         pendingBuf.clear();
     }
 
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
-        if (cause instanceof SocketException && "Connection reset".equals(cause.getMessage())) {
-            System.out.println("[LocalHandler] Client đóng kết nối đột ngột.");
-        } else {
-            System.err.println("[LocalHandler] Lỗi: " + cause.getMessage());
+        if (!(cause instanceof IOException)) {
+            log.warn("Lỗi kết nối local: {}", cause.getMessage());
         }
-
         ctx.close();
-    }
-
-    public String getReqId() {
-        return reqId;
     }
 }

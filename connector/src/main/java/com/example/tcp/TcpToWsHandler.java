@@ -5,57 +5,43 @@ import com.example.protocol.frames.DataFrame;
 import com.example.routes.TcpManager;
 import com.example.ws.ConnectorClient;
 import io.netty.buffer.ByteBuf;
-import io.netty.channel.Channel;
+import io.netty.buffer.ByteBufUtil;
 import io.netty.channel.ChannelHandlerContext;
-import io.netty.channel.ChannelInboundHandlerAdapter;
 import io.netty.channel.SimpleChannelInboundHandler;
-import io.netty.handler.codec.http.websocketx.BinaryWebSocketFrame;
-import io.netty.handler.codec.http.websocketx.WebSocketFrame;
 import lombok.extern.slf4j.Slf4j;
 
-import java.util.function.Consumer;
-
+/** Chuyển dữ liệu từ tài nguyên lên server; báo CLOSE khi tài nguyên tự đóng kết nối. */
 @Slf4j
 public class TcpToWsHandler extends SimpleChannelInboundHandler<ByteBuf> {
     private final String streamId;
-    private final Consumer<byte[]> frameSender;
 
-    public TcpToWsHandler(String streamId, Consumer<byte[]> frameSender) {
+    public TcpToWsHandler(String streamId) {
         this.streamId = streamId;
-        this.frameSender = frameSender;
     }
 
     @Override
-    public void channelActive(ChannelHandlerContext ctx) throws Exception {
-        log.info("[stream={}] TCP active", streamId);
-    }
-
-    @Override
-    protected void channelRead0(ChannelHandlerContext ctx, ByteBuf msg) throws Exception {
+    protected void channelRead0(ChannelHandlerContext ctx, ByteBuf msg) {
         if (!msg.isReadable()) return;
-
-        int len = msg.readableBytes();
-
-        byte[] payload = new byte[msg.readableBytes()];
-        msg.readBytes(payload);
-
-        DataFrame dataFrame = new DataFrame(streamId, payload);
-
-        frameSender.accept(dataFrame.encode());
-        log.info("[TcpToWsHandler] ← Nginx trả về {} bytes cho stream={}", len, streamId);
-        log.debug("[stream={}] App → WS: {} bytes", streamId, payload.length);
+        byte[] payload = ByteBufUtil.getBytes(msg);
+        if (!ConnectorClient.getInstance().send(new DataFrame(streamId, payload).encode())) {
+            ctx.close();
+        }
     }
 
     @Override
-    public void channelInactive(ChannelHandlerContext ctx) throws Exception {
-//        TcpManager.getInstance().remove(streamId, CloseFrame.REASON_APP_CLOSED);
-        log.info("[TcpToWsHandler] [stream={}] Nginx đã đóng kết nối TCP", streamId);
+    public void channelInactive(ChannelHandlerContext ctx) {
+        if (TcpManager.getInstance().remove(streamId) != null) {
+            log.info("Tài nguyên đóng kết nối stream={}", streamId);
+            ConnectorClient.getInstance().sendClose(streamId, CloseFrame.REASON_APP_CLOSED);
+        }
     }
 
     @Override
     public void exceptionCaught(ChannelHandlerContext ctx, Throwable cause) {
-        log.error("[stream={}] Lỗi TCP", streamId, cause);
-        TcpManager.getInstance().remove(streamId, CloseFrame.REASON_APP_ERROR);
+        log.warn("Lỗi TCP stream={}: {}", streamId, cause.getMessage());
+        if (TcpManager.getInstance().remove(streamId) != null) {
+            ConnectorClient.getInstance().sendClose(streamId, CloseFrame.REASON_APP_ERROR);
+        }
         ctx.close();
     }
 }

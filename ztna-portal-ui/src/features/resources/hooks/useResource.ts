@@ -37,7 +37,7 @@ export const useResources = () => {
         setApps(prev => prev.map(app => app.id === id ? { ...app, enabled: !currentStatus } : app));
         try {
             await resourceApi.toggleStatus(id, !currentStatus);
-        } catch (err) {
+        } catch {
             setApps(prev => prev.map(app => app.id === id ? { ...app, enabled: currentStatus } : app));
             alert('Không thể đổi trạng thái, vui lòng thử lại!');
         }

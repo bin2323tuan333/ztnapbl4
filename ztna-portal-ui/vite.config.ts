@@ -8,7 +8,7 @@ export default defineConfig({
         host: true,
         allowedHosts: true,
         port: 3000,
-        // Không dùng proxy: apiClient gọi thẳng http://<hostname>:443 để chạy được qua LAN
+        // Không dùng proxy: apiClient gọi thẳng BACKEND_URL (shared/utils/config.ts) để chạy được qua LAN
     },
     resolve: {
         alias: {

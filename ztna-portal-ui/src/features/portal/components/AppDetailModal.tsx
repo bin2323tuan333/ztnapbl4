@@ -2,6 +2,8 @@ import { useEffect, useState } from 'react';
 import type { Resource } from '../types';
 import Modal from '@/components/common/Modal';
 import { ExternalLink, Monitor, Database, Globe, Terminal } from 'lucide-react';
+import { AGENT_URL } from '@/shared/utils/config';
+import { getRequest } from '@/shared/utils/apiClient';
 
 interface Props {
     resource: Resource | null;
@@ -9,7 +11,7 @@ interface Props {
     onClose: () => void;
 }
 
-const AGENT_URL = 'http://127.0.0.1:9999/open';
+const OPEN_URL = `${AGENT_URL}/open`;
 
 export const AppDetailModal = ({ resource, isOpen, onClose }: Props) => {
     const [loading, setLoading] = useState(false);
@@ -36,23 +38,28 @@ export const AppDetailModal = ({ resource, isOpen, onClose }: Props) => {
         setLoading(true);
         setStatus(null);
         try {
+            // Gọi một API bất kỳ để access token được làm mới nếu đã hết hạn, rồi mới chuyển cho Agent
+            await getRequest('/api/v1/users/me');
             const jwt = localStorage.getItem('accessToken') || '';
-            // resource.type đã là chữ thường, không cần toLowerCase() nữa
-            const url = `${AGENT_URL}?appId=${encodeURIComponent(resource.id)}&type=${encodeURIComponent(resource.type)}`;
+            const url = `${OPEN_URL}?appId=${encodeURIComponent(resource.id)}&type=${encodeURIComponent(resource.type)}`;
 
-            const res = await fetch(url, { headers: { Authorization: `Bearer ${jwt}` } });
-            const data = await res.json();
+            let res: Response;
+            try {
+                res = await fetch(url, { headers: { Authorization: `Bearer ${jwt}` } });
+            } catch {
+                throw new Error(`Không kết nối được Agent (${AGENT_URL}). Hãy kiểm tra Agent đã chạy trên máy này chưa.`);
+            }
+            const data = await res.json().catch(() => ({}));
 
             if (res.ok && data.status === 'success') {
-                setStatus({ type: 'success', message: `Đã mở "${resource.name}" tại port ${data.port}` });
+                setStatus({ type: 'success', message: `Đã mở "${resource.name}" tại 127.0.0.1:${data.port}` });
             } else {
-                throw new Error(data.error || data.message || 'Lỗi không xác định từ Agent');
+                throw new Error(data.error || data.message || `Agent trả lỗi HTTP ${res.status}`);
             }
         } catch (err) {
             setStatus({
                 type: 'error',
-                message: err instanceof Error ? err.message
-                    : 'Không kết nối được Agent. Kiểm tra Agent đã chạy ở port 9999 chưa?',
+                message: err instanceof Error ? err.message : 'Lỗi không xác định',
             });
         } finally {
             setLoading(false);

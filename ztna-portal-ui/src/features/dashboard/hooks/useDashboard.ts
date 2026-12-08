@@ -1,4 +1,3 @@
-// src/features/dashboard/hooks/useDashboard.ts
 import { useState, useEffect, useCallback } from 'react';
 import { dashboardApi } from '../api/dashboardApi';
 

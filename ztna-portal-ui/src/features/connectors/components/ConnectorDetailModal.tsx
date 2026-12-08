@@ -45,11 +45,14 @@ export const ConnectorDetailModal = ({ isOpen, onClose, connectorId }: Props) =>
                         <ConnectorIcon size={24} />
                         <div>
                             <h2>{isLoading ? 'Đang tải...' : (detail?.name || 'Chi tiết Connector')}</h2>
-                            {!isLoading && detail && (
+                            {!isLoading && detail && (<>
                                 <span className="status-badge" data-active={detail.enabled}>
-                                    {detail.enabled ? 'Active' : 'Inactive'}
+                                    {detail.enabled ? 'Bật' : 'Tắt'}
                                 </span>
-                            )}
+                                <span className="status-badge" data-active={detail.online} style={{ marginLeft: 8 }}>
+                                    {detail.online ? 'Online' : 'Offline'}
+                                </span>
+                            </>)}
                         </div>
                     </div>
                     <button className="modal-close-btn" onClick={onClose}><X size={20} /></button>
@@ -69,9 +72,18 @@ export const ConnectorDetailModal = ({ isOpen, onClose, connectorId }: Props) =>
                             </div>
                         </div>
 
+                        {detail.online && (
+                            <div className="info-item" style={{ marginBottom: '16px' }}>
+                                <span className="info-label">Đang kết nối</span>
+                                <div style={{ marginTop: '8px', fontSize: 14 }}>
+                                    Từ {detail.remoteIp || 'không rõ'} · lúc {formatDate(detail.connectedSince ?? undefined)}
+                                </div>
+                            </div>
+                        )}
+
                         <div className="metadata-footer">
-                            <div className="meta-item"><Clock size={14} /> <span>Created: {formatDate(detail.createdAt)}</span></div>
-                            <div className="meta-item"><Clock size={14} /> <span>Updated: {formatDate(detail.updatedAt)}</span></div>
+                            <div className="meta-item"><Clock size={14} /> <span>Tạo: {formatDate(detail.createdAt)}</span></div>
+                            <div className="meta-item"><Clock size={14} /> <span>Cập nhật: {formatDate(detail.updatedAt)}</span></div>
                         </div>
                     </div>
                 )}

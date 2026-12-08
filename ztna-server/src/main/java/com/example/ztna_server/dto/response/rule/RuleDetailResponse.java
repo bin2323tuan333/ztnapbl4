@@ -9,6 +9,7 @@ import lombok.Data;
 import lombok.NoArgsConstructor;
 
 import java.time.Instant;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.UUID;
 
@@ -22,6 +23,9 @@ public class RuleDetailResponse {
     private String description;
     private Instant createdAt;
     private Instant expiresAt;
+    private LocalTime allowedFrom;
+    private LocalTime allowedTo;
+    private String allowedCidrs;
     private boolean enabled;
 
     private List<UserInfo> users;

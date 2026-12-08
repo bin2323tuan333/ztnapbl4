@@ -1,10 +1,11 @@
 // Kiểm T5: mở một kết nối WebSocket MỚI tới Server (giả làm Agent khác) rồi gửi DATA và CLOSE
 // vào streamId của phiên đang mở. Server phải từ chối: ứng dụng nội bộ không nhận request "/CHEN-TRAI-PHEP"
 // và phiên gốc vẫn chạy.
-// Dùng: node kiem-thu/chen-stream.js <streamId> [ws://localhost:9443/app]
-// (Viết WebSocket client tối giản bằng module net để chạy được trên mọi bản Node, không cần cài thư viện.)
-const net = require('net'), crypto = require('crypto');
-const [, , streamId, url = 'ws://localhost:9443/app'] = process.argv;
+// Dùng: node kiem-thu/chen-stream.js <streamId> [wss://localhost:9443/app]
+//   streamId lấy ở trang "Phiên đang hoạt động" hoặc log của Server. Dùng wss:// thì đặt NODE_EXTRA_CA_CERTS như kiem-thu/lib.js.
+// (Viết WebSocket client tối giản bằng module net/tls để chạy được trên mọi bản Node, không cần cài thư viện.)
+const net = require('net'), tls = require('tls'), crypto = require('crypto');
+const [, , streamId, url = 'wss://localhost:9443/app'] = process.argv;
 if (!streamId) { console.log('Thiếu streamId. Dùng: node kiem-thu/chen-stream.js <streamId> [ws-url]'); process.exit(1); }
 const u = new URL(url);
 
@@ -23,11 +24,15 @@ function wsBinary(buf) {                       // khung WebSocket nhị phân, c
     return Buffer.concat([head, mask, body]);
 }
 
-const sock = net.connect(+u.port || 80, u.hostname, () => {
+const secure = u.protocol === 'wss:';
+const onConnect = () => {
     const key = crypto.randomBytes(16).toString('base64');
     sock.write(`GET ${u.pathname} HTTP/1.1\r\nHost: ${u.host}\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n`
         + `Sec-WebSocket-Key: ${key}\r\nSec-WebSocket-Version: 13\r\n\r\n`);
-});
+};
+const sock = secure
+    ? tls.connect({ port: +u.port || 443, host: u.hostname, servername: net.isIP(u.hostname) ? undefined : u.hostname }, onConnect)
+    : net.connect(+u.port || 80, u.hostname, onConnect);
 let upgraded = false;
 sock.on('data', d => {
     if (upgraded) return;

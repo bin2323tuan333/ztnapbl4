@@ -11,6 +11,7 @@ import com.example.ztna_server.exception.ErrorCode;
 import com.example.ztna_server.mapper.ConnectorMapper;
 import com.example.ztna_server.repository.ConnectorRepository;
 import com.example.ztna_server.repository.ResourceRepository;
+import com.example.ztna_server.runtime.connection.connector.ConnectorConnection;
 import com.example.ztna_server.runtime.connection.connector.ConnectorConnectionRegistry;
 import com.example.ztna_server.exception.AppException;
 import com.example.ztna_server.event.AccessPolicyChangedEvent;
@@ -45,7 +46,7 @@ public class ConnectorService {
     @Transactional(readOnly = true)
     public List<ConnectorSummaryResponse> getAllConnectors() {
         return connectorRepository.findAll().stream()
-                .map(connectorMapper::toSummaryResponse)
+                .map(c -> withStatus(connectorMapper.toSummaryResponse(c)))
                 .toList();
     }
 
@@ -53,10 +54,27 @@ public class ConnectorService {
     public ConnectorDetailResponse getConnectorById(UUID id) {
         Connector connector = connectorRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.CONNECTOR_NOT_FOUND));
-        return connectorMapper.toDetailResponse(connector);
+        return withStatus(connectorMapper.toDetailResponse(connector));
     }
 
-    // --- CRUD ---
+    private ConnectorSummaryResponse withStatus(ConnectorSummaryResponse r) {
+        ConnectorConnection c = connectorConnectionRegistry.getByConnectorId(r.getId().toString());
+        boolean online = c != null && c.isActive();
+        r.setOnline(online);
+        r.setConnectedSince(online ? c.getConnectedAt() : null);
+        r.setRemoteIp(online ? c.getRemoteIp() : null);
+        return r;
+    }
+
+    private ConnectorDetailResponse withStatus(ConnectorDetailResponse r) {
+        ConnectorConnection c = connectorConnectionRegistry.getByConnectorId(r.getId().toString());
+        boolean online = c != null && c.isActive();
+        r.setOnline(online);
+        r.setConnectedSince(online ? c.getConnectedAt() : null);
+        r.setRemoteIp(online ? c.getRemoteIp() : null);
+        return r;
+    }
+
 
     @Transactional
     public ConnectorDetailResponse createConnector(ConnectorCreationRequest request) {
@@ -70,7 +88,6 @@ public class ConnectorService {
 
         Connector saved = connectorRepository.save(connector);
 
-        // Audit log
         auditService.log(
                 "CREATE_CONNECTOR",
                 TargetType.CONNECTOR,
@@ -79,7 +96,7 @@ public class ConnectorService {
                 null
         );
 
-        return connectorMapper.toDetailResponse(saved);
+        return withStatus(connectorMapper.toDetailResponse(saved));
     }
 
     @Transactional
@@ -96,7 +113,6 @@ public class ConnectorService {
 
         Connector saved = connectorRepository.save(connector);
 
-        // Audit log
         auditService.log(
                 "UPDATE_CONNECTOR",
                 TargetType.CONNECTOR,
@@ -105,7 +121,7 @@ public class ConnectorService {
                 null
         );
 
-        return connectorMapper.toDetailResponse(saved);
+        return withStatus(connectorMapper.toDetailResponse(saved));
     }
 
     @Transactional
@@ -117,14 +133,13 @@ public class ConnectorService {
         connector.setUpdatedAt(Instant.now());
 
         if (!connector.isEnabled()) {
-            // Ngắt kết nối WS đang mở của connector (trước đây gọi remove(connectionId) với connectorId nên không có tác dụng)
+            // Ngắt kết nối WS đang mở của connector
             connectorConnectionRegistry.removeByConnectorId(id.toString());
         }
 
         Connector saved = connectorRepository.save(connector);
 
         eventPublisher.publishEvent(new AccessPolicyChangedEvent(saved.isEnabled() ? "ENABLE_CONNECTOR" : "DISABLE_CONNECTOR"));
-        // Audit log
         auditService.log(
                 saved.isEnabled() ? "ENABLE_CONNECTOR" : "DISABLE_CONNECTOR",
                 TargetType.CONNECTOR,
@@ -133,7 +148,7 @@ public class ConnectorService {
                 null
         );
 
-        return connectorMapper.toDetailResponse(saved);
+        return withStatus(connectorMapper.toDetailResponse(saved));
     }
 
     @Transactional
@@ -141,7 +156,7 @@ public class ConnectorService {
         Connector connector = connectorRepository.findById(id)
                 .orElseThrow(() -> new AppException(ErrorCode.CONNECTOR_NOT_FOUND));
 
-        // Còn ứng dụng thuộc connector thì không xoá (trước đây xoá dây chuyền và lỗi 500 khi ứng dụng nằm trong rule)
+        // Còn ứng dụng thuộc connector thì không xoá
         long resourceCount = resourceRepository.countByConnectorId(id);
         if (resourceCount > 0) {
             throw new AppException(ErrorCode.CONNECTOR_IN_USE);

@@ -1,6 +1,6 @@
 import { ExternalLink } from 'lucide-react';
 import type { Resource } from '../api/resourceApi';
-import { ToggleSwitch } from './ToggleSwitch';
+import { ToggleSwitch } from '@/components/common/ToggleSwitch';
 import { ResourceIcon } from './ResourceIcon';
 
 interface Props {
@@ -30,7 +30,7 @@ export const ResourceRow = ({ app, onToggle, onRowClick }: Props) => {
             <td className="text-muted">{app.connectorZone || 'Default Zone'}</td>
             <td style={{ textAlign: 'center' }}>
                 <div style={{ display: 'flex', justifyContent: 'center' }}>
-                    <ToggleSwitch checked={app.enabled} onChange={onToggle} />
+                    <ToggleSwitch enabled={app.enabled} onChange={onToggle} />
                 </div>
             </td>
         </tr>

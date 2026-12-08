@@ -6,13 +6,14 @@ import {
     resourceApi, type ResourceType, type ConnectorsName,
 } from '../api/resourceApi';
 import { getErrorMessage } from '@/shared/utils/errorMessage';
+import { ToggleSwitch } from '@/components/common/ToggleSwitch';
 import '../styles/ResourceFormModal.css';
 
 interface Props {
     isOpen: boolean;
     onClose: () => void;
     onSuccess: () => void;
-    resourceId: string | null; // Nhận ID thay vì Object
+    resourceId: string | null;
     defaultType?: ResourceType;
 }
 
@@ -57,12 +58,10 @@ export const ResourceFormModal = ({
     // State để kiểm tra xem trạng thái enabled ban đầu là gì (phục vụ cho việc gọi API toggle)
     const [originalEnabled, setOriginalEnabled] = useState(true);
 
-    // State loading tổng (chờ load xong cả Resource + Connectors)
     const [isLoadingData, setIsLoadingData] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [submitError, setSubmitError] = useState('');
 
-    // Load dữ liệu mỗi khi mở form
     useEffect(() => {
         if (!isOpen) return;
 
@@ -73,7 +72,6 @@ export const ResourceFormModal = ({
             setSubmitError('');
 
             try {
-                // Gọi song song cả 2 API để tối ưu tốc độ và tránh lỗi bất đồng bộ
                 const [fetchedConnectors, fetchedResource] = await Promise.all([
                     resourceApi.getConnectors(),
                     resourceId ? resourceApi.getResourceDetail(resourceId) : Promise.resolve(null)
@@ -81,10 +79,8 @@ export const ResourceFormModal = ({
 
                 if (!isMounted) return;
 
-                // 1. Lưu danh sách Connectors
                 setConnectors(fetchedConnectors);
 
-                // 2. Khởi tạo FormData
                 if (fetchedResource) {
                     setFormData({
                         name: fetchedResource.name,
@@ -92,7 +88,7 @@ export const ResourceFormModal = ({
                         host: fetchedResource.host,
                         port: fetchedResource.port,
                         description: fetchedResource.description || '',
-                        connectorId: fetchedResource.connectorId || '', // Map chính xác ID
+                        connectorId: fetchedResource.connectorId || '',
                         enabled: fetchedResource.enabled ?? true,
                     });
                     setOriginalEnabled(fetchedResource.enabled ?? true);
@@ -172,7 +168,6 @@ export const ResourceFormModal = ({
     return (
         <div className="modal-overlay" onClick={onClose}>
             <div className="form-modal-content" onClick={e => e.stopPropagation()}>
-                {/* Header */}
                 <div className="modal-header">
                     <div className="modal-title-group">
                         <div className="modal-title-icon" data-type={formData.type}>
@@ -192,7 +187,6 @@ export const ResourceFormModal = ({
                     </button>
                 </div>
 
-                {/* Hiển thị loading nếu đang tải data (tránh render form khi chưa có connectors) */}
                 {isLoadingData ? (
                     <div style={{ padding: '60px 0', textAlign: 'center', color: '#64748b' }}>
                         <Loader2 size={32} className="spin" style={{ margin: '0 auto 12px' }} />
@@ -200,7 +194,6 @@ export const ResourceFormModal = ({
                     </div>
                 ) : (
                     <form onSubmit={handleSubmit} className="form-body">
-                        {/* Type Selector */}
                         <div className="form-group">
                             <label className="field-label">Resource Type *</label>
                             <div className="type-grid">
@@ -229,7 +222,6 @@ export const ResourceFormModal = ({
                             </div>
                         </div>
 
-                        {/* Name */}
                         <div className="form-group">
                             <label className="field-label">Name *</label>
                             <input
@@ -243,7 +235,6 @@ export const ResourceFormModal = ({
                             />
                         </div>
 
-                        {/* Host + Port */}
                         <div className="form-row">
                             <div className="form-group" style={{ flex: 2 }}>
                                 <label className="field-label">Host / IP *</label>
@@ -273,7 +264,6 @@ export const ResourceFormModal = ({
                             </div>
                         </div>
 
-                        {/* Connector Zone */}
                         <div className="form-group">
                             <label className="field-label">Connector Zone</label>
                             <div className="select-wrapper">
@@ -293,7 +283,6 @@ export const ResourceFormModal = ({
                             </div>
                         </div>
 
-                        {/* Description */}
                         <div className="form-group">
                             <label className="field-label">Description</label>
                             <textarea
@@ -309,23 +298,15 @@ export const ResourceFormModal = ({
                             />
                         </div>
 
-                        {/* Enabled Switch (Chỉ hiển thị khi Edit) */}
                         {resourceId && (
                             <div className="form-group">
                                 <label className="field-label">Status</label>
                                 <div className="toggle-row">
-                                    <button
-                                        type="button"
-                                        role="switch"
-                                        aria-checked={formData.enabled}
-                                        className={`switch ${formData.enabled ? 'on' : 'off'}`}
-                                        onClick={() =>
-                                            setFormData(prev => ({ ...prev, enabled: !prev.enabled }))
-                                        }
+                                    <ToggleSwitch
+                                        enabled={formData.enabled}
+                                        onChange={() => setFormData(prev => ({ ...prev, enabled: !prev.enabled }))}
                                         disabled={isSubmitting}
-                                    >
-                                        <span className="switch-knob" />
-                                    </button>
+                                    />
                                     <span className="toggle-label">
                                         {formData.enabled
                                             ? 'Active — người dùng có thể truy cập'
@@ -335,7 +316,6 @@ export const ResourceFormModal = ({
                             </div>
                         )}
 
-                        {/* Error Banner */}
                         {submitError && (
                             <div className="form-error">
                                 <AlertCircle size={16} />
@@ -343,7 +323,6 @@ export const ResourceFormModal = ({
                             </div>
                         )}
 
-                        {/* Footer */}
                         <div className="form-footer">
                             <button
                                 type="button"

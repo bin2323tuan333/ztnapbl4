@@ -1,5 +1,6 @@
 package com.example.ztna_server.security;
 
+import com.example.ztna_server.config.ZtnaProperties;
 import com.example.ztna_server.exception.ErrorCode;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
@@ -28,6 +29,7 @@ import java.util.List;
 public class SecurityConfig {
 
     private final JwtAuthFilter jwtAuthFilter;
+    private final ZtnaProperties properties;
 
     @Bean
     public PasswordEncoder passwordEncoder() {
@@ -63,7 +65,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsConfigurationSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(List.of("*"));
+        // Chỉ frontend của hệ thống được gọi API kèm cookie
+        config.setAllowedOriginPatterns(properties.corsOrigins());
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
         config.setAllowCredentials(true);

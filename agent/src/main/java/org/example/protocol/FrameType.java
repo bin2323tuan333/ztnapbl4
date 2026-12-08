@@ -6,7 +6,6 @@ public class FrameType {
     public static final byte CLOSE = 0x03;
     public static final byte CONNECT_ACK = 0x04;
 
-    // Sửa lại tên cho đúng chính tả
     public static final byte RESOURCE_ACCESS = 0x05;
     public static final byte RESOURCE_RESPONSE = 0x06;
 

@@ -1,7 +1,10 @@
-import { useState, type FormEvent, type CSSProperties } from 'react';
+import { useState, type FormEvent } from 'react';
 import { X, Shield, AlertCircle, Clock } from 'lucide-react';
 import { ruleApi } from '../api/ruleApi';
 import { getErrorMessage } from '@/shared/utils/errorMessage';
+import { inputStyle, labelStyle, quickExpires, quickOptions, sectionBoxStyle } from '../utils/formStyles';
+import { toContextPayload, validateContext } from '../utils/ruleContext';
+import { RuleContextFields } from './RuleContextFields';
 
 interface Props {
     isOpen: boolean;
@@ -12,58 +15,16 @@ interface Props {
 const NAME_MAX = 100;
 const DESC_MAX = 255;
 
-const toLocalDateTimeInput = (d: Date): string => {
-    const pad = (n: number) => String(n).padStart(2, '0');
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
-};
 
-// ─── CSS CHUẨN HÓA ───
-const labelStyle: CSSProperties = {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '6px',
-    fontSize: '13px',
-    fontWeight: 500,
-    marginBottom: '6px',
-    color: '#334155'
-};
-
-const inputStyle: CSSProperties = {
-    width: '100%',
-    height: '42px',
-    padding: '0 12px',
-    border: '1px solid #e2e8f0',
-    borderRadius: '8px',
-    fontSize: '14px',
-    outline: 'none',
-    boxSizing: 'border-box',
-    fontFamily: 'inherit',
-    background: '#fff'
-};
-
-// Chỉ dùng cho khối Kích hoạt (Checkbox)
-const sectionBoxStyle: CSSProperties = {
-    marginBottom: '16px',
-    padding: '16px',
-    background: '#fff',
-    border: '1px solid #e2e8f0',
-    borderRadius: '8px',
-};
-
-const quickOptions = [
-    { label: 'Vô thời hạn', value: 'unlimited' },
-    { label: '7 ngày', value: '7d' },
-    { label: '1 tháng', value: '1m' },
-    { label: '3 tháng', value: '3m' },
-    { label: '6 tháng', value: '6m' },
-    { label: '1 năm', value: '1y' },
-];
 
 export const CreateRuleModal = ({ isOpen, onClose, onSuccess }: Props) => {
     const [name, setName] = useState('');
     const [description, setDescription] = useState('');
     const [enabled, setEnabled] = useState(true);
     const [expiresAt, setExpiresAt] = useState<string>('');
+    const [allowedFrom, setAllowedFrom] = useState('');
+    const [allowedTo, setAllowedTo] = useState('');
+    const [allowedCidrs, setAllowedCidrs] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [error, setError] = useState('');
 
@@ -74,6 +35,9 @@ export const CreateRuleModal = ({ isOpen, onClose, onSuccess }: Props) => {
         setDescription('');
         setEnabled(true);
         setExpiresAt('');
+        setAllowedFrom('');
+        setAllowedTo('');
+        setAllowedCidrs('');
         setError('');
     };
 
@@ -93,6 +57,9 @@ export const CreateRuleModal = ({ isOpen, onClose, onSuccess }: Props) => {
         if (trimmedName.length > NAME_MAX) { setError(`Tên Rule không được vượt quá ${NAME_MAX} ký tự`); return; }
         if (trimmedDesc.length > DESC_MAX) { setError(`Mô tả không được vượt quá ${DESC_MAX} ký tự`); return; }
 
+        const contextError = validateContext(allowedFrom, allowedTo, allowedCidrs);
+        if (contextError) { setError(contextError); return; }
+
         let expiresIso: string | undefined;
         if (expiresAt) {
             const untilDate = new Date(expiresAt);
@@ -100,7 +67,6 @@ export const CreateRuleModal = ({ isOpen, onClose, onSuccess }: Props) => {
                 setError('Ngày hết hạn không hợp lệ');
                 return;
             }
-            // Kiểm tra ngày hết hạn phải ở trong tương lai
             if (untilDate.getTime() <= Date.now()) {
                 setError('Ngày hết hạn phải ở trong tương lai');
                 return;
@@ -116,6 +82,7 @@ export const CreateRuleModal = ({ isOpen, onClose, onSuccess }: Props) => {
                 description: trimmedDesc || undefined,
                 enabled,
                 expiresAt: expiresIso,
+                ...toContextPayload(allowedFrom, allowedTo, allowedCidrs),
             });
             resetForm();
             onSuccess();
@@ -127,27 +94,9 @@ export const CreateRuleModal = ({ isOpen, onClose, onSuccess }: Props) => {
         }
     };
 
-    const applyQuickExpires = (value: string) => {
-        if (value === 'unlimited') {
-            setExpiresAt('');
-            return;
-        }
-
-        // Tính mốc thời gian từ hiện tại
-        const base = new Date();
-        switch (value) {
-            case '7d': base.setDate(base.getDate() + 7); break;
-            case '1m': base.setMonth(base.getMonth() + 1); break;
-            case '3m': base.setMonth(base.getMonth() + 3); break;
-            case '6m': base.setMonth(base.getMonth() + 6); break;
-            case '1y': base.setFullYear(base.getFullYear() + 1); break;
-        }
-        setExpiresAt(toLocalDateTimeInput(base));
-    };
-
     return (
         <div className="modal-overlay" onClick={handleClose}>
-            <div className="form-modal-content" style={{ maxWidth: '520px' }} onClick={e => e.stopPropagation()}>
+            <div className="form-modal-content" style={{ maxWidth: '560px', maxHeight: '90vh', overflowY: 'auto' }} onClick={e => e.stopPropagation()}>
                 <div className="modal-header">
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
                         <div className="modal-title-icon" style={{ background: '#eff6ff', color: '#3b82f6' }}>
@@ -161,7 +110,6 @@ export const CreateRuleModal = ({ isOpen, onClose, onSuccess }: Props) => {
                 </div>
 
                 <form onSubmit={handleSubmit} style={{ padding: '24px' }}>
-                    {/* Tên Rule */}
                     <div style={{ marginBottom: '16px' }}>
                         <label style={{ ...labelStyle, justifyContent: 'space-between' }}>
                             <span>Tên Rule <span style={{ color: '#ef4444' }}>*</span></span>
@@ -179,7 +127,6 @@ export const CreateRuleModal = ({ isOpen, onClose, onSuccess }: Props) => {
                         />
                     </div>
 
-                    {/* Mô tả */}
                     <div style={{ marginBottom: '16px' }}>
                         <label style={{ ...labelStyle, justifyContent: 'space-between' }}>
                             <span>Mô tả</span>
@@ -196,7 +143,6 @@ export const CreateRuleModal = ({ isOpen, onClose, onSuccess }: Props) => {
                         />
                     </div>
 
-                    {/* Hạn sử dụng */}
                     <div style={{ marginBottom: '16px' }}>
                         <label style={labelStyle}>
                             <Clock size={16} /> Hạn sử dụng
@@ -210,7 +156,6 @@ export const CreateRuleModal = ({ isOpen, onClose, onSuccess }: Props) => {
                             style={inputStyle}
                         />
 
-                        {/* Preset nhanh */}
                         <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginTop: '10px' }}>
                             {quickOptions.map(opt => {
                                 const isUnlimitedActive = opt.value === 'unlimited' && !expiresAt;
@@ -218,7 +163,7 @@ export const CreateRuleModal = ({ isOpen, onClose, onSuccess }: Props) => {
                                     <button
                                         key={opt.value}
                                         type="button"
-                                        onClick={() => applyQuickExpires(opt.value)}
+                                        onClick={() => setExpiresAt(quickExpires(opt.value))}
                                         disabled={isSubmitting}
                                         style={{
                                             fontSize: '12px', padding: '6px 12px', borderRadius: '6px',
@@ -237,7 +182,18 @@ export const CreateRuleModal = ({ isOpen, onClose, onSuccess }: Props) => {
                         </div>
                     </div>
 
-                    {/* Kích hoạt */}
+                    <RuleContextFields
+                        from={allowedFrom}
+                        to={allowedTo}
+                        cidrs={allowedCidrs}
+                        onFromChange={setAllowedFrom}
+                        onToChange={setAllowedTo}
+                        onCidrsChange={setAllowedCidrs}
+                        disabled={isSubmitting}
+                        labelStyle={labelStyle}
+                        inputStyle={inputStyle}
+                    />
+
                     <div style={sectionBoxStyle}>
                         <label style={{ display: 'flex', alignItems: 'center', gap: '12px', cursor: isSubmitting ? 'not-allowed' : 'pointer' }}>
                             <input

@@ -1,4 +1,3 @@
-// src/features/dashboard/api/dashboardApi.ts
 import { getRequest } from '@/shared/utils/apiClient';
 import { format } from 'date-fns';
 
