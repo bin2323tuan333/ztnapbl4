@@ -3,6 +3,7 @@ import { Search, Plus } from 'lucide-react';
 import type { ResourceType } from '../api/resourceApi';
 import '../styles/Resources.css';
 import { useResources } from '../hooks/useResource';
+import { getErrorMessage } from '@/shared/utils/errorMessage';
 import { ResourceRow } from '../component/ResourceRow';
 import { ApplicationTypeModal } from '../component/ApplicationTypeModal';
 import { ResourceDetailModal } from '../component/ResourceDetailModal';
@@ -32,8 +33,12 @@ export const ResourcesPage = () => {
     };
 
     const handleDelete = async (id: string) => {
-        await deleteApp(id);
-        setSelectedResourceId(null);
+        try {
+            await deleteApp(id);
+            setSelectedResourceId(null);
+        } catch (err: unknown) {
+            alert(getErrorMessage(err, 'Không xoá được ứng dụng').message);
+        }
     };
 
     const handleCloseForm = () => {

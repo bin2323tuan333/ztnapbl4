@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Search, Plus } from 'lucide-react';
 import { useConnectors } from '../hooks/useConnectors';
+import { getErrorMessage } from '@/shared/utils/errorMessage';
 import '../styles/Connectors.css';
 import { ConnectorIcon } from '../components/ConnectorIcon';
 import { ConnectorRow } from '../components/ConnectorRow';
@@ -27,8 +28,12 @@ export const ConnectorsPage = () => {
 
     const handleDelete = async (id: string) => {
         if (window.confirm('Chắc chắn xóa Connector này? Các Resource sử dụng nó có thể bị ảnh hưởng.')) {
-            await deleteConnector(id);
-            setViewingId(null);
+            try {
+                await deleteConnector(id);
+                setViewingId(null);
+            } catch (err: unknown) {
+                alert(getErrorMessage(err, 'Không xoá được connector').message);
+            }
         }
     };
 
