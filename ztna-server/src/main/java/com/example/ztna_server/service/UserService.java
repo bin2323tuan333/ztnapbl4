@@ -1,6 +1,7 @@
 package com.example.ztna_server.service;
 
 import com.example.ztna_server.dto.internal.UserInfo;
+import com.example.ztna_server.dto.request.ChangePasswordRequest;
 import com.example.ztna_server.dto.request.CreateUserRequest;
 import com.example.ztna_server.dto.request.UpdatePasswordRequest;
 import com.example.ztna_server.dto.request.UpdateUserRequest;
@@ -188,6 +189,25 @@ public class UserService {
                 TargetType.USER,
                 user.getId().toString(),
                 user.getUsername(),
+                getClientIp()
+        );
+    }
+
+    // Người dùng tự đổi mật khẩu của mình (đã đăng nhập), phải nhập đúng mật khẩu hiện tại
+    public void changePassword(UUID userId, ChangePasswordRequest request) {
+        User user = findUser(userId);
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new AppException(ErrorCode.WRONG_CURRENT_PASSWORD);
+        }
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setUpdatedAt(Instant.now());
+        userRepository.save(user);
+
+        auditService.log(
+                "UPDATE_USER",
+                TargetType.USER,
+                user.getId().toString(),
+                user.getUsername() + " (tự đổi mật khẩu)",
                 getClientIp()
         );
     }

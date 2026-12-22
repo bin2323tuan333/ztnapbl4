@@ -1,5 +1,6 @@
 package com.example.ztna_server.controller;
 
+import com.example.ztna_server.dto.request.ChangePasswordRequest;
 import com.example.ztna_server.dto.response.ApiResponse;
 import com.example.ztna_server.dto.response.UserResponse;
 import com.example.ztna_server.service.UserService;
@@ -29,15 +30,15 @@ public class ProfileController {
         );
     }
 
-//    @PatchMapping("/me/password")
-//    public ResponseEntity<ApiResponse<Void>> changeMyPassword(
-//            @AuthenticationPrincipal String userIdStr,
-//            @Valid @RequestBody ChangePasswordRequest request) {
-//        UUID userId = UUID.fromString(userIdStr);
-//        userService.changePassword(userId, request);
-//        return ResponseEntity.ok(
-//                ApiResponse.<Void>builder()
-//                        .build()
-//        );
-//    }
+    @PatchMapping("/me/password")
+    public ResponseEntity<ApiResponse<Void>> changeMyPassword(
+            @AuthenticationPrincipal String userIdStr,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        UUID userId = UUID.fromString(userIdStr);
+        userService.changePassword(userId, request);
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .build()
+        );
+    }
 }

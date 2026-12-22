@@ -1,12 +1,14 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Shield, ChevronDown, LogOut } from 'lucide-react';
+import { Shield, ChevronDown, LogOut, KeyRound } from 'lucide-react';
 import { logout } from '../../../shared/utils/auth';
+import ChangePasswordModal from './ChangePasswordModal';
 import './Header.css';
 
 const Header: React.FC = () => {
     const navigate = useNavigate();
     const [dropdownOpen, setDropdownOpen] = useState(false);
+    const [showChangePassword, setShowChangePassword] = useState(false);
     const dropdownRef = useRef<HTMLDivElement>(null);
 
     const username = localStorage.getItem('username') || 'Admin';
@@ -45,6 +47,10 @@ const Header: React.FC = () => {
                 </div>
                 {dropdownOpen && (
                     <div className="hd-dropdown">
+                        <button className="hd-dropdown-item" onClick={() => { setDropdownOpen(false); setShowChangePassword(true); }}>
+                            <KeyRound size={16} />
+                            <span>Đổi mật khẩu</span>
+                        </button>
                         <button className="hd-dropdown-item" onClick={handleLogout}>
                             <LogOut size={16} />
                             <span>Đăng xuất</span>
@@ -52,6 +58,7 @@ const Header: React.FC = () => {
                     </div>
                 )}
             </div>
+            <ChangePasswordModal isOpen={showChangePassword} onClose={() => setShowChangePassword(false)} />
         </header>
     );
 };
