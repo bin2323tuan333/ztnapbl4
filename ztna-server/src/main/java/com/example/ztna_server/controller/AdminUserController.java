@@ -35,17 +35,6 @@ public class AdminUserController {
         );
     }
 
-//    @GetMapping
-//    public ResponseEntity<ApiResponse<Page<UserResponse>>> getUsers(
-//            @RequestParam(defaultValue = "0") int page,
-//            @RequestParam(defaultValue = "20") int size) {
-//        return ResponseEntity.ok(
-//                ApiResponse.<Page<UserResponse>>builder()
-//                        .data(userService.getUsersPaged(page, size))
-//                        .build()
-//        );
-//    }
-
     // GET /{id} — chi tiết 1 user
     @GetMapping("/{id}")
     public ResponseEntity<ApiResponse<UserResponse>> getUser(@PathVariable UUID id) {

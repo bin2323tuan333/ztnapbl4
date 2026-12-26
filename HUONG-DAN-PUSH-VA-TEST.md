@@ -296,7 +296,7 @@ node kiem-thu\mo-app.js user
 ```
 Script hỏi mật khẩu user và admin (xem DataInit.java).
 Mong đợi:
-- `Agent trả về: HTTP 403  {"error":"Bạn không có quyền truy cập ứng dụng này"}` và `=> KHÔNG được mở ứng dụng.`
+- `Agent trả về: HTTP 502  {"status":"failed","message":"Thất bại"}` và `=> THẤT BẠI.`
 - Cửa sổ 2 (web-gia) không in gì.
 - Trang admin **Nhật ký & Kiểm toán → Log truy cập** có dòng **DENY** "Không có quyền truy cập Resource".
 
@@ -310,7 +310,7 @@ Kiểm cùng việc đó bằng script:
 ```powershell
 node kiem-thu\mo-app.js user
 ```
-Mong đợi: `HTTP 200 {"status":"success","port":...}` và `=> ĐÃ MỞ qua cổng local ...`.
+Mong đợi: `HTTP 200 {"status":"success","message":"Đã mở ứng dụng"}` và `=> ĐÃ MỞ ỨNG DỤNG.`
 
 #### 5. N1 – Nhiều người dùng chung một Agent không hưởng quyền của nhau
 `alice` không có rule. Chạy liên tiếp, đổi thứ tự hai lần:
@@ -327,7 +327,7 @@ Mong đợi: `user` luôn **ĐÃ MỞ**, `alice` luôn **403 / KHÔNG được m
 
 #### 6. N2 – Thu hồi quyền thì phiên đang mở bị cắt ngay
 Cần một phiên giữ kết nối liên tục:
-1. `node kiem-thu\mo-app.js user` → ghi lại số cổng trong dòng `ĐÃ MỞ qua cổng local <cổng>`.
+1. `node kiem-thu\mo-app.js user` → xác nhận yêu cầu mở ứng dụng thành công.
 2. Mở thêm 1 terminal:
    ```powershell
    node kiem-thu\giu-phien.js <cổng> 120
@@ -344,12 +344,12 @@ Bật lại rule rồi lặp lại bước 1–4, mỗi lần thay bước 3 b�
 
 Thay đổi không liên quan (ví dụ sửa mô tả của ứng dụng khác) **không** được cắt phiên.
 
-Trên trình duyệt: sau khi thu hồi quyền, bấm F5 ở tab ứng dụng → hiện trang "Không truy cập được ứng dụng".
+Trên trình duyệt: sau khi thu hồi quyền, bấm F5 ở tab ứng dụng → hiện thông báo "Mở ứng dụng thất bại".
 
 #### 7. T18 – Ứng dụng nội bộ không chạy thì báo lỗi, không treo
 1. Admin sửa ứng dụng `Demo Web Nginx`, đổi **cổng 8082 → 8099** (không có gì lắng nghe ở 8099) → Lưu. Đảm bảo rule `R-test` đang bật.
 2. User mở ứng dụng từ Portal.
-3. Mong đợi: tab Chrome hiện ngay trang **"Không truy cập được ứng dụng"** kèm lý do (HTTP 502), không quay vòng mãi. Bản cũ treo tới khi hết thời gian chờ.
+3. Mong đợi: tab Chrome hiện ngay thông báo **"Mở ứng dụng thất bại"** (HTTP 502), không hiển thị lý do chi tiết. Bản cũ treo tới khi hết thời gian chờ.
 4. Đổi cổng lại **8082**.
 
 #### 8. T1 – Lỗi nghiệp vụ hiện thông báo rõ ràng thay vì 500
@@ -379,9 +379,9 @@ node kiem-thu\kiem-token.js
 ```
 Script hỏi mật khẩu admin và user. Mong đợi dòng cuối: `Kết quả: 14 đạt, 0 không đạt`.
 Script kiểm các ý sau:
-- **N4:** refresh token (hạn 7 ngày) dùng làm access token: REST và Agent đều trả **401**.
+- **N4:** refresh token (hạn 7 ngày) dùng làm access token: REST trả **401**, Agent chỉ trả thông báo thất bại chung (HTTP 502).
 - **N5:** `POST /auth/logout` trả **204**; sau đó dùng lại cookie refresh cũ trả **401**.
-- **N6:** khoá user xong, token cũ gọi API trả **401 ngay** (bản cũ còn dùng được tới 15 phút), refresh bị từ chối, Agent từ chối; mở khoá thì token dùng lại được.
+- **N6:** khoá user xong, token cũ gọi API trả **401 ngay** (bản cũ còn dùng được tới 15 phút), refresh bị từ chối, Agent chỉ trả thông báo thất bại chung; mở khoá thì token dùng lại được.
 
 (Đã đối chứng: chạy script này với bản gốc chưa sửa thì có 4 mục KHÔNG ĐẠT.)
 

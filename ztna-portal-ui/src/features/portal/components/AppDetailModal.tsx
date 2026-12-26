@@ -44,15 +44,14 @@ export const AppDetailModal = ({ resource, isOpen, onClose }: Props) => {
             const data = await res.json();
 
             if (res.ok && data.status === 'success') {
-                setStatus({ type: 'success', message: `Đã mở "${resource.name}" tại port ${data.port}` });
+                setStatus({ type: 'success', message: 'Đã mở ứng dụng' });
             } else {
-                throw new Error(data.error || data.message || 'Lỗi không xác định từ Agent');
+                setStatus({ type: 'error', message: 'Mở ứng dụng thất bại' });
             }
-        } catch (err) {
+        } catch {
             setStatus({
                 type: 'error',
-                message: err instanceof Error ? err.message
-                    : 'Không kết nối được Agent. Kiểm tra Agent đã chạy ở port 9999 chưa?',
+                message: 'Mở ứng dụng thất bại',
             });
         } finally {
             setLoading(false);
@@ -70,7 +69,7 @@ export const AppDetailModal = ({ resource, isOpen, onClose }: Props) => {
 
                 {status && (
                     <div style={{ marginBottom: 16, padding: 12, borderRadius: 8, backgroundColor: status.type === 'success' ? '#dcfce7' : '#fee2e2', color: status.type === 'success' ? '#166534' : '#991b1b', fontSize: 14, wordBreak: 'break-word' }}>
-                        {status.type === 'success' ? '✅ ' : '❌ '} {status.message}
+                        {status.message}
                     </div>
                 )}
 

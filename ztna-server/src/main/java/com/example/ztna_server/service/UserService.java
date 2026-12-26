@@ -1,6 +1,7 @@
 package com.example.ztna_server.service;
 
 import com.example.ztna_server.dto.internal.UserInfo;
+import com.example.ztna_server.dto.request.ChangePasswordRequest;
 import com.example.ztna_server.dto.request.CreateUserRequest;
 import com.example.ztna_server.dto.request.UpdatePasswordRequest;
 import com.example.ztna_server.dto.request.UpdateUserRequest;
@@ -21,6 +22,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 
@@ -39,6 +41,28 @@ public class UserService {
     private final AuditService auditService;          
     private final ApplicationEventPublisher eventPublisher;
 
+    @Transactional
+    public void changePassword(UUID userId, ChangePasswordRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new AppException(ErrorCode.CURRENT_PASSWORD_INVALID);
+        }
+
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new AppException(ErrorCode.PASSWORD_CONFIRMATION_MISMATCH);
+        }
+
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new AppException(ErrorCode.PASSWORD_UNCHANGED);
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setUpdatedAt(Instant.now());
+        userRepository.save(user);
+        refreshTokenRepository.findByUserId(userId).ifPresent(refreshTokenRepository::delete);
+    }
 
     public UserInfo getUserByUsername(String username) {
         User user = userRepository.findByUsername(username)

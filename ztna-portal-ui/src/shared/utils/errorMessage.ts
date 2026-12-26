@@ -17,6 +17,9 @@ export const ERROR_MESSAGES: Record<string, string> = {
     USR_003: "Email đã được sử dụng bởi tài khoản khác",
     USR_004: "Không thể thao tác với chính mình",
     USR_005: "Tài khoản đang được sử dụng, vui lòng khóa thay vì xóa",
+    USR_006: "Mật khẩu hiện tại không chính xác",
+    USR_007: "Mật khẩu xác nhận không khớp",
+    USR_008: "Mật khẩu mới phải khác mật khẩu hiện tại",
 
     // Connector
     CON_001: "Tên Connector đã tồn tại, vui lòng chọn tên khác",

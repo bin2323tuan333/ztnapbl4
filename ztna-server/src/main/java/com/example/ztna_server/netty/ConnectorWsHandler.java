@@ -142,14 +142,10 @@ public class ConnectorWsHandler extends SimpleChannelInboundHandler<WebSocketFra
         if (oldConnection != null && oldConnection.getChannel() != ctx.channel()) {
             log.warn("[Connector] Replacing old connection: connectorId={}, oldConnection={}",
                     newConnectorId, oldConnection.getConnectionId());
-
-            // Phiên đang có của connector này đều thuộc kết nối cũ: đóng hết rồi gỡ kết nối cũ
-            // (trước đây truyền nhầm connectionId vào hàm cần connectorId nên không đóng được gì)
             sessionLifecycleService.onConnectorDisconnect(newConnectorId);
             connectorConnectionRegistry.remove(oldConnection.getConnectionId());
         }
 
-        // Đăng ký connection mới.
         ConnectorConnection connection = connectorConnectionRegistry.register(newConnectorId, ctx.channel());
 
         this.connectorId = newConnectorId;
@@ -161,8 +157,6 @@ public class ConnectorWsHandler extends SimpleChannelInboundHandler<WebSocketFra
                 connectorId,
                 connectionId
         );
-
-        // Gửi routing table lần đầu.
         sendRoutingTable(ctx);
     }
 
@@ -224,7 +218,6 @@ public class ConnectorWsHandler extends SimpleChannelInboundHandler<WebSocketFra
 
         if (!ack.isOk()) {
             pendingConnectRegistry.remove(streamId);
-            // Gửi về đúng kênh Agent đã xin mở kết nối
             sendResourceFail(pending.getAgentChannel(), pending.getRequestId(), "Connector từ chối kết nối");
             return;
         }
@@ -279,9 +272,6 @@ public class ConnectorWsHandler extends SimpleChannelInboundHandler<WebSocketFra
         if (registered && connectorId != null && connectionId != null) {
             log.info("[Connector] Disconnected: connectorId={}, connectionId={}", connectorId, connectionId);
             ConnectorConnection current = connectorConnectionRegistry.getByConnectorId(connectorId);
-            // current == null: admin đã tắt/xoá connector (registry đã gỡ trước khi kênh đóng).
-            // current là kênh này: mất kết nối bình thường. Cả hai trường hợp đều phải đóng phiên.
-            // current là kênh khác: connector đã nối lại bằng kết nối mới, không đụng phiên của kết nối mới.
             if (current == null || current.getChannel() == ctx.channel()) {
                 if (current != null) {
                     connectorConnectionRegistry.remove(current.getConnectionId());
@@ -321,8 +311,6 @@ public class ConnectorWsHandler extends SimpleChannelInboundHandler<WebSocketFra
     private void sendResourceFail(Channel agentChannel, String requestId, String reason) {
         if (agentChannel == null || !agentChannel.isActive()) return;
         try {
-            // Phải là RESOURCE_RESPONSE (0x06): Agent đang chờ đúng loại frame này để biết yêu cầu bị từ chối.
-            // Trước đây gửi nhầm RESOURCE_ACCESS (0x05) nên Agent bỏ qua và người dùng bị treo.
             ResourceResFrame frame = ResourceResFrame.failed(requestId, ResourceResFrame.STATUS_ERROR, reason);
             agentChannel.writeAndFlush(new BinaryWebSocketFrame(
                     Unpooled.wrappedBuffer(frame.encode())

@@ -21,7 +21,7 @@ public class AuditLog {
     @GeneratedValue
     private UUID id;
 
-    @Column(name = "actor_id", nullable = false)
+    @Column(name = "actor_id", nullable = true)
     private UUID actorId;
 
     @Column(name = "actor_username", nullable = false, length = 100)

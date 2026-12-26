@@ -21,6 +21,9 @@ public enum ErrorCode {
     EMAIL_EXISTED(HttpStatus.CONFLICT, "USR_003", "Email already exists"),
     CANNOT_MODIFY_SELF(HttpStatus.BAD_REQUEST, "USR_004", "Cannot block, delete or change role of yourself"),
     USER_IN_USE(HttpStatus.CONFLICT, "USR_005", "User is referenced by other data, block it instead of deleting"),
+    CURRENT_PASSWORD_INVALID(HttpStatus.BAD_REQUEST, "USR_006", "Current password is incorrect"),
+    PASSWORD_CONFIRMATION_MISMATCH(HttpStatus.BAD_REQUEST, "USR_007", "New password confirmation does not match"),
+    PASSWORD_UNCHANGED(HttpStatus.BAD_REQUEST, "USR_008", "New password must differ from current password"),
 
     //  CONNECTOR
     CONNECTOR_EXISTED(HttpStatus.CONFLICT, "CON_001", "Connector name already exists"),

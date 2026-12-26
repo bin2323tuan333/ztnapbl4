@@ -34,7 +34,7 @@ public class HttpHandler extends SimpleChannelInboundHandler<FullHttpRequest> {
         String appType = getParam(parameters, "type");
 
         if (appId == null || appId.isEmpty()) {
-            sendError(ctx, HttpResponseStatus.BAD_REQUEST, "Thiếu tham số appId");
+            sendError(ctx, HttpResponseStatus.BAD_REQUEST, "Thất bại");
             return;
         }
         String jwt = "";

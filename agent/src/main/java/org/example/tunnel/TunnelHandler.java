@@ -90,14 +90,12 @@ public class TunnelHandler extends SimpleChannelInboundHandler<WebSocketFrame> {
                 System.err.println("[Tunnel] Không tìm thấy LocalHandler trong pipeline!");
             }
         } else {
-            System.err.println("[Tunnel] Gateway từ chối cấp stream: " + resFrame.getReason());
+            System.err.println("[Tunnel] Gateway từ chối cấp stream.");
             clientOpenRegistry.remove(reqId);
-            // Báo lý do cho người dùng (trang lỗi nếu là trình duyệt) rồi mới đóng
             LocalHandler localHandler = localChannel.pipeline().get(LocalHandler.class);
             if (localHandler != null) {
-                // Chạy trên event loop của kênh local (nơi LocalHandler đệm dữ liệu) để tránh tranh chấp luồng
-                String reason = resFrame.getReason();
-                localChannel.eventLoop().execute(() -> localHandler.onAccessDenied(reason));
+                // Chạy trên event loop của kênh local để tránh tranh chấp luồng.
+                localChannel.eventLoop().execute(localHandler::onAccessDenied);
             } else {
                 localChannel.close();
             }
@@ -143,16 +141,10 @@ public class TunnelHandler extends SimpleChannelInboundHandler<WebSocketFrame> {
                 );
             }
             status = HttpResponseStatus.OK;
-            jsonBody = "{\"status\":\"success\",\"port\":" + port + "}";
+            jsonBody = "{\"status\":\"success\",\"message\":\"Đã mở ứng dụng\"}";
         } else {
-            if (resFrame.getStatus() == HttpResFrame.STATUS_AUTH_FAILED) {
-                status = HttpResponseStatus.UNAUTHORIZED;
-            } else if (resFrame.getStatus() == HttpResFrame.STATUS_FORBIDDEN) {
-                status = HttpResponseStatus.FORBIDDEN;   // đã đăng nhập nhưng không có rule cho phép
-            } else {
-                status = HttpResponseStatus.INTERNAL_SERVER_ERROR;
-            }
-            jsonBody = "{\"error\":\"" + resFrame.getReason() + "\"}";
+            status = HttpResponseStatus.BAD_GATEWAY;
+            jsonBody = "{\"status\":\"failed\",\"message\":\"Thất bại\"}";
         }
         FullHttpResponse response = new DefaultFullHttpResponse(
                 HttpVersion.HTTP_1_1,

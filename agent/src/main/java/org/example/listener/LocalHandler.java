@@ -107,13 +107,8 @@ public class LocalHandler extends SimpleChannelInboundHandler<ByteBuf> {
         pendingBuf.clear();
     }
 
-    /**
-     * Server/Connector từ chối mở stream (không có quyền, app nội bộ không chạy, connector offline...).
-     * Nếu client local là trình duyệt (đã gửi HTTP request) thì trả trang lỗi 502 có lý do
-     * để người dùng thấy thông báo; client khác (ssh, mysql) thì đóng kết nối ngay để client tự báo lỗi.
-     */
-    public void onAccessDenied(String reason) {
-        String msg = (reason == null || reason.isBlank()) ? "Không thể kết nối tới ứng dụng" : reason;
+    /** Báo lỗi chung cho client local mà không tiết lộ lý do từ Server hoặc Connector. */
+    public void onAccessDenied() {
         if (ctx == null || !ctx.channel().isActive()) {
             releasePendingBuffers();
             return;
@@ -121,8 +116,7 @@ public class LocalHandler extends SimpleChannelInboundHandler<ByteBuf> {
         if (looksLikeHttpRequest()) {
             String html = "<!doctype html><html><head><meta charset=\"utf-8\"><title>ZTNA - Không truy cập được</title></head>"
                     + "<body style=\"font-family:sans-serif;max-width:560px;margin:60px auto\">"
-                    + "<h2>Không truy cập được ứng dụng</h2><p>" + escapeHtml(msg) + "</p>"
-                    + "<p style=\"color:#666\">Hãy đóng tab này và thử lại từ Portal, hoặc liên hệ quản trị viên.</p></body></html>";
+                    + "<h2>Mở ứng dụng thất bại</h2></body></html>";
             byte[] body = html.getBytes(StandardCharsets.UTF_8);
             String head = "HTTP/1.1 502 Bad Gateway\r\nContent-Type: text/html; charset=utf-8\r\n"
                     + "Content-Length: " + body.length + "\r\nConnection: close\r\n\r\n";
@@ -145,10 +139,6 @@ public class LocalHandler extends SimpleChannelInboundHandler<ByteBuf> {
             if (start.startsWith(m)) return true;
         }
         return false;
-    }
-
-    private static String escapeHtml(String s) {
-        return s.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;");
     }
 
     public void closeFromGateway() {
