@@ -15,7 +15,7 @@ import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/v1/users")
+@RequestMapping("api/v1/users")
 @PreAuthorize("isAuthenticated()")
 public class ProfileController {
     private final UserService userService;
@@ -34,7 +34,11 @@ public class ProfileController {
     public ResponseEntity<ApiResponse<Void>> changeMyPassword(
             @AuthenticationPrincipal String userIdStr,
             @Valid @RequestBody ChangePasswordRequest request) {
-        userService.changePassword(UUID.fromString(userIdStr), request);
-        return ResponseEntity.ok(ApiResponse.<Void>builder().build());
+        UUID userId = UUID.fromString(userIdStr);
+        userService.changePassword(userId, request);
+        return ResponseEntity.ok(
+                ApiResponse.<Void>builder()
+                        .build()
+        );
     }
 }

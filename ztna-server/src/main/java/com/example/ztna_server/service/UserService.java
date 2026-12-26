@@ -15,12 +15,16 @@ import com.example.ztna_server.mapper.UserMapper;
 import com.example.ztna_server.repository.RefreshTokenRepository;
 import com.example.ztna_server.repository.UserRepository;
 import com.example.ztna_server.security.SecurityUtils;
+import jakarta.servlet.http.HttpServletRequest;
 import com.example.ztna_server.event.AccessPolicyChangedEvent;
 import org.springframework.context.ApplicationEventPublisher;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 import java.time.Instant;
 import java.util.List;
@@ -34,9 +38,31 @@ public class UserService {
     private final RefreshTokenRepository refreshTokenRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
-    private final AuditService auditService;
+    private final AuditService auditService;          
     private final ApplicationEventPublisher eventPublisher;
 
+    @Transactional
+    public void changePassword(UUID userId, ChangePasswordRequest request) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new AppException(ErrorCode.USER_NOT_FOUND));
+
+        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
+            throw new AppException(ErrorCode.CURRENT_PASSWORD_INVALID);
+        }
+
+        if (!request.getNewPassword().equals(request.getConfirmPassword())) {
+            throw new AppException(ErrorCode.PASSWORD_CONFIRMATION_MISMATCH);
+        }
+
+        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
+            throw new AppException(ErrorCode.PASSWORD_UNCHANGED);
+        }
+
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        user.setUpdatedAt(Instant.now());
+        userRepository.save(user);
+        refreshTokenRepository.findByUserId(userId).ifPresent(refreshTokenRepository::delete);
+    }
 
     public UserInfo getUserByUsername(String username) {
         User user = userRepository.findByUsername(username)
@@ -98,7 +124,7 @@ public class UserService {
                 TargetType.USER,
                 saved.getId().toString(),
                 saved.getUsername(),
-                SecurityUtils.clientIp()
+                getClientIp()
         );
 
         return userMapper.toUserResponse(saved);
@@ -130,7 +156,7 @@ public class UserService {
                 TargetType.USER,
                 saved.getId().toString(),
                 saved.getUsername(),
-                SecurityUtils.clientIp()
+                getClientIp()
         );
 
         return userMapper.toUserResponse(saved);
@@ -150,7 +176,7 @@ public class UserService {
                     TargetType.USER,
                     user.getId().toString(),
                     user.getUsername(),
-                    SecurityUtils.clientIp()
+                    getClientIp()
             );
         }
         refreshTokenRepository.findByUserId(id).ifPresent(refreshTokenRepository::delete);
@@ -168,7 +194,7 @@ public class UserService {
                     TargetType.USER,
                     user.getId().toString(),
                     user.getUsername(),
-                    SecurityUtils.clientIp()
+                    getClientIp()
             );
         }
     }
@@ -186,25 +212,8 @@ public class UserService {
                 TargetType.USER,
                 user.getId().toString(),
                 user.getUsername(),
-                SecurityUtils.clientIp()
+                getClientIp()
         );
-    }
-
-    /** Người dùng tự đổi mật khẩu: phải nhập đúng mật khẩu hiện tại, mật khẩu mới phải khác mật khẩu cũ. */
-    public void changePassword(UUID id, ChangePasswordRequest request) {
-        User user = findUser(id);
-        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPassword())) {
-            throw new AppException(ErrorCode.WRONG_CURRENT_PASSWORD);
-        }
-        if (passwordEncoder.matches(request.getNewPassword(), user.getPassword())) {
-            throw new AppException(ErrorCode.SAME_PASSWORD);
-        }
-        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
-        user.setUpdatedAt(Instant.now());
-        userRepository.save(user);
-
-        auditService.log(user.getId(), user.getUsername(), "UPDATE_USER", TargetType.USER,
-                user.getId().toString(), user.getUsername() + " (tự đổi mật khẩu)", SecurityUtils.clientIp());
     }
 
     public void deleteUser(UUID id) {
@@ -223,7 +232,7 @@ public class UserService {
                     TargetType.USER,
                     id.toString(),
                     username,
-                    SecurityUtils.clientIp()
+                    getClientIp()
             );
         } catch (DataIntegrityViolationException e) {
             throw new AppException(ErrorCode.USER_IN_USE);
@@ -245,5 +254,22 @@ public class UserService {
 
     private String normalizeEmail(String email) {
         return (email == null || email.isBlank()) ? null : email.trim();
+    }
+
+    private String getClientIp() {
+        try {
+            ServletRequestAttributes attrs =
+                    (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+            if (attrs == null) return null;
+
+            HttpServletRequest request = attrs.getRequest();
+            String ip = request.getHeader("X-Forwarded-For");
+            if (ip == null || ip.isBlank()) {
+                ip = request.getRemoteAddr();
+            }
+            return ip;
+        } catch (Exception e) {
+            return null;
+        }
     }
 }

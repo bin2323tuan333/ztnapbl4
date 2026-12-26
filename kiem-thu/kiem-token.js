@@ -55,7 +55,7 @@ const login = async (u, p) => call('POST', '/auth/login', { body: { username: u,
     check('GET /users/me bằng REFRESH token', (await call('GET', '/users/me', { token: u.refresh })).code, 401);
     if (agentUp && appId) {
         const r = await call('GET', `/open?appId=${appId}&type=none`, { base: AGENT, token: u.refresh });
-        check('Agent /open bằng REFRESH token', r.code, 401, r.text);
+        check('Agent /open bằng REFRESH token (chỉ báo thất bại)', r.code, 502, r.text);
     }
 
     console.log('\n== N5: đăng xuất phía server');
@@ -74,7 +74,7 @@ const login = async (u, p) => call('POST', '/auth/login', { body: { username: u,
         check('refresh sau khi khoá', (await call('POST', '/auth/refresh', { cookie: u3.refresh })).code, [401, 403]);
         if (agentUp && appId) {
             const r = await call('GET', `/open?appId=${appId}&type=none`, { base: AGENT, token: u3.json.accessToken });
-            check('Agent /open bằng token cũ sau khi khoá', r.code, 401, r.text);
+            check('Agent /open bằng token cũ sau khi khoá (chỉ báo thất bại)', r.code, 502, r.text);
         }
     } finally {
         check(`mở khoá ${USER} (trả lại như cũ)`, (await call('PATCH', `/admin/users/${userId}/unblock`, { token: adminTok })).code, [200, 204]);

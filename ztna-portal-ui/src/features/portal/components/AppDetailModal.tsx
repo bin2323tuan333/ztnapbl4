@@ -2,8 +2,6 @@ import { useEffect, useState } from 'react';
 import type { Resource } from '../types';
 import Modal from '@/components/common/Modal';
 import { ExternalLink, Monitor, Database, Globe, Terminal } from 'lucide-react';
-import { AGENT_URL } from '@/shared/utils/config';
-import { getRequest } from '@/shared/utils/apiClient';
 
 interface Props {
     resource: Resource | null;
@@ -11,7 +9,7 @@ interface Props {
     onClose: () => void;
 }
 
-const OPEN_URL = `${AGENT_URL}/open`;
+const AGENT_URL = 'http://127.0.0.1:9999/open';
 
 export const AppDetailModal = ({ resource, isOpen, onClose }: Props) => {
     const [loading, setLoading] = useState(false);
@@ -38,28 +36,22 @@ export const AppDetailModal = ({ resource, isOpen, onClose }: Props) => {
         setLoading(true);
         setStatus(null);
         try {
-            // Gọi một API bất kỳ để access token được làm mới nếu đã hết hạn, rồi mới chuyển cho Agent
-            await getRequest('/api/v1/users/me');
             const jwt = localStorage.getItem('accessToken') || '';
-            const url = `${OPEN_URL}?appId=${encodeURIComponent(resource.id)}&type=${encodeURIComponent(resource.type)}`;
+            // resource.type đã là chữ thường, không cần toLowerCase() nữa
+            const url = `${AGENT_URL}?appId=${encodeURIComponent(resource.id)}&type=${encodeURIComponent(resource.type)}`;
 
-            let res: Response;
-            try {
-                res = await fetch(url, { headers: { Authorization: `Bearer ${jwt}` } });
-            } catch {
-                throw new Error(`Không kết nối được Agent (${AGENT_URL}). Hãy kiểm tra Agent đã chạy trên máy này chưa.`);
-            }
-            const data = await res.json().catch(() => ({}));
+            const res = await fetch(url, { headers: { Authorization: `Bearer ${jwt}` } });
+            const data = await res.json();
 
             if (res.ok && data.status === 'success') {
-                setStatus({ type: 'success', message: `Đã mở "${resource.name}" tại 127.0.0.1:${data.port}` });
+                setStatus({ type: 'success', message: 'Đã mở ứng dụng' });
             } else {
-                throw new Error(data.error || data.message || `Agent trả lỗi HTTP ${res.status}`);
+                setStatus({ type: 'error', message: 'Mở ứng dụng thất bại' });
             }
-        } catch (err) {
+        } catch {
             setStatus({
                 type: 'error',
-                message: err instanceof Error ? err.message : 'Lỗi không xác định',
+                message: 'Mở ứng dụng thất bại',
             });
         } finally {
             setLoading(false);
@@ -77,7 +69,7 @@ export const AppDetailModal = ({ resource, isOpen, onClose }: Props) => {
 
                 {status && (
                     <div style={{ marginBottom: 16, padding: 12, borderRadius: 8, backgroundColor: status.type === 'success' ? '#dcfce7' : '#fee2e2', color: status.type === 'success' ? '#166534' : '#991b1b', fontSize: 14, wordBreak: 'break-word' }}>
-                        {status.type === 'success' ? '✅ ' : '❌ '} {status.message}
+                        {status.message}
                     </div>
                 )}
 
